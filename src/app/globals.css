@@ -76,12 +76,13 @@ body {
 ::selection { background: var(--brand); color: var(--brand-fg); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
 
-/* Logo: troca automática conforme o tema */
-.logo-dark { display: none; }
-[data-theme="dark"] .logo-dark { display: block; }
+/* Logo: troca automática conforme o tema.
+   Só ESCONDE (nunca força display:block), senão anula utilitários como `hidden`/`sm:block`. */
+:root:not([data-theme="dark"]) .logo-dark,
 [data-theme="dark"] .logo-light { display: none; }
 
 @layer components {
+  .logo-light, .logo-dark { display: block; }
   .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
   .h-display { font-family: var(--font-display); @apply font-extrabold uppercase leading-[0.95] tracking-tight; }
   .eyebrow { font-family: var(--font-display); @apply text-sm font-bold uppercase tracking-[0.25em] text-olive-strong; }
@@ -98,7 +99,7 @@ body {
   .btn-sm { @apply px-3 py-1.5 text-xs; }
 
   .card { @apply rounded-xl border border-line bg-surface; }
-  .input { @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg placeholder:text-muted/70; }
+  .input { @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-base text-fg placeholder:text-muted/70 sm:text-sm; }
   .input:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: transparent; }
   .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-muted; }
   .hint { @apply mt-1 text-xs text-muted; }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE, WA } from "@/config/site";
 import { Logo } from "./Logo";
+import { MobileMenu } from "./MobileMenu";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
@@ -13,10 +14,10 @@ const NAV = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur">
-      <div className="wrap flex h-16 items-center gap-4">
-        <Link href="/" aria-label="Arena Jungle — início" className="flex items-center">
-          <Logo mark className="h-9 sm:hidden" />
-          <Logo className="hidden h-11 sm:block" />
+      <div className="wrap flex h-16 items-center gap-3 sm:gap-4">
+        <Link href="/" aria-label="Arena Jungle — início" className="flex shrink-0 items-center">
+          <span className="sm:hidden"><Logo mark className="h-9" /></span>
+          <span className="hidden sm:block"><Logo className="h-11" /></span>
         </Link>
         <nav className="ml-6 hidden items-center gap-6 lg:flex" aria-label="Principal">
           {NAV.map((n) => (
@@ -25,8 +26,9 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
-          <Link href="/entrar" className="btn btn-ghost btn-sm">Entrar</Link>
-          <Link href="/cadastro" className="btn btn-primary btn-sm hidden sm:inline-flex">Matricule-se</Link>
+          <Link href="/entrar" className="btn btn-ghost btn-sm hidden sm:inline-flex">Entrar</Link>
+          <Link href="/cadastro" className="btn btn-primary btn-sm">Matricule-se</Link>
+          <MobileMenu items={NAV} />
         </div>
       </div>
     </header>

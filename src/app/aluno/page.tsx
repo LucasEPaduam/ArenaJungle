@@ -51,10 +51,10 @@ export default async function MeuPlano({ searchParams }: { searchParams: Promise
             <StatusBadge kind={st.kind}>{st.text}</StatusBadge>
           </div>
           <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
-            <div><dt className="label">Valor</dt><dd className="h-display text-3xl">{brl(d.value)}</dd>{d.plan && d.plan.cycleMonths > 1 && <dd className="hint">a cada {d.plan.cycleMonths} meses</dd>}</div>
-            <div><dt className="label">Próximo vencimento</dt><dd className="h-display text-3xl">{formatBR(d.due)}</dd></div>
-            <div><dt className="label">Dias restantes</dt><dd className="h-display text-3xl">{d.daysLeft === null ? "—" : d.daysLeft < 0 ? `${-d.daysLeft} em atraso` : d.daysLeft}</dd></div>
-            <div><dt className="label">Último pagamento</dt><dd className="h-display text-3xl">{formatBR(s.lastPaymentDate)}</dd></div>
+            <div><dt className="label">Valor</dt><dd className="h-display text-2xl sm:text-3xl">{brl(d.value)}</dd>{d.plan && d.plan.cycleMonths > 1 && <dd className="hint">a cada {d.plan.cycleMonths} meses</dd>}</div>
+            <div><dt className="label">Próximo vencimento</dt><dd className="h-display text-2xl sm:text-3xl">{formatBR(d.due)}</dd></div>
+            <div><dt className="label">Dias restantes</dt><dd className="h-display text-2xl sm:text-3xl">{d.daysLeft === null ? "—" : d.daysLeft < 0 ? `${-d.daysLeft} em atraso` : d.daysLeft}</dd></div>
+            <div><dt className="label">Último pagamento</dt><dd className="h-display text-2xl sm:text-3xl">{formatBR(s.lastPaymentDate)}</dd></div>
           </dl>
         </section>
 
