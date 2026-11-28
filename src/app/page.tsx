@@ -1,0 +1,224 @@
+import Link from "next/link";
+import { BENEFITS, FAQ, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA } from "@/config/site";
+import { Logo } from "@/components/Logo";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { loadBase } from "@/lib/services";
+import { brl } from "@/lib/validators";
+
+export const dynamic = "force-dynamic";
+
+function Section({ id, eyebrow, title, children, alt = false }: { id?: string; eyebrow: string; title: React.ReactNode; children: React.ReactNode; alt?: boolean }) {
+  return (
+    <section id={id} className={`scroll-mt-16 py-16 sm:py-24 ${alt ? "bg-surface" : ""}`}>
+      <div className="wrap">
+        <p className="eyebrow">{eyebrow}</p>
+        <h2 className="h-display mt-2 max-w-3xl text-4xl sm:text-6xl">{title}</h2>
+        <div className="mt-10">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+export default async function Home() {
+  const { plans, settings } = await loadBase();
+  const marquee = [...BENEFITS, ...BENEFITS];
+
+  return (
+    <>
+      <SiteHeader />
+      <main id="top">
+        {/* HERO */}
+        <section className="relative overflow-hidden border-b border-line">
+          <div className="hazard absolute inset-x-0 bottom-0 h-3" aria-hidden />
+          <div className="wrap grid items-center gap-10 py-14 sm:py-24 lg:grid-cols-[1.2fr_1fr]">
+            <div>
+              <p className="eyebrow">O mesmo esforço, outro nível</p>
+              <h1 className="h-display mt-3 text-6xl sm:text-8xl">
+                Treino.<br />Foco.<br /><span className="font-stencil text-brand">Evolução.</span>
+              </h1>
+              <p className="mt-6 max-w-xl text-lg text-muted">
+                Treino em grupo com coaches que acompanham você de perto, turma Kids e o plano Adapt+ para quem tem lesão. Matricule-se online em cerca de 3 minutos.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href={WA()} className="btn btn-primary">Aula experimental</a>
+                <Link href="/cadastro" className="btn btn-ghost">Matricule-se online</Link>
+              </div>
+            </div>
+            <div className="mx-auto w-full max-w-md">
+              <div className="relative grid aspect-square place-items-center overflow-hidden rounded-xl border border-line bg-[#0a0b08] p-6">
+                {/* sempre sobre fundo escuro: a versão escura do logo mantém o contraste nos dois temas */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/logo-dark.png" alt="Arena Jungle — Treino, Foco, Evolução" className="max-h-full w-auto" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* FAIXA DE BENEFÍCIOS */}
+        <div className="overflow-hidden border-b border-line bg-olive py-3 text-[#f6f0e0]" aria-label="Benefícios do treino">
+          <div className="marquee flex w-max gap-10 whitespace-nowrap">
+            {marquee.map((b, i) => (
+              <span key={i} className="h-display flex items-center gap-10 text-lg tracking-wide">
+                {b} <span className="text-brand" aria-hidden>▌</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* NÚMEROS */}
+        <Section eyebrow="Para todo mundo" title={<>Não existem <span className="text-olive-strong dark:text-brand">restrições</span></>}>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {NUMBERS.map((n, i) => (
+              <div key={i} className="card p-6">
+                <p className="h-display text-6xl text-olive-strong dark:text-brand">{n.value}</p>
+                <p className="mt-2 text-sm text-muted">{n.label}</p>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        {/* MODALIDADES */}
+        <Section id="modalidades" alt eyebrow="Modalidades" title="Existe um treino que combina com você">
+          <div className="grid gap-5 md:grid-cols-3">
+            {MODALITIES.map((m) => (
+              <article key={m.title} className="card overflow-hidden">
+                <div className="photo-ph relative grid h-44 place-items-center"><Logo mark className="h-20 opacity-80" /><span className="absolute bottom-2 right-3 text-[10px] uppercase tracking-widest text-[#f6f0e0]/70">[foto]</span></div>
+                <div className="p-5">
+                  <h3 className="h-display text-3xl">{m.title}</h3>
+                  <p className="mt-2 text-sm text-muted">{m.text}</p>
+                  <ul className="mt-4 flex flex-wrap gap-2">{m.tags.map((t) => <li key={t} className="badge b-pre">{t}</li>)}</ul>
+                </div>
+              </article>
+            ))}
+          </div>
+        </Section>
+
+        {/* COMO FUNCIONA */}
+        <Section eyebrow="Do cadastro ao treino" title="Comece em 3 passos">
+          <ol className="grid gap-5 md:grid-cols-3">
+            {[
+              ["01", "Preencha a ficha online", "Dados, objetivo, saúde e plano. Leva cerca de 3 minutos e pode ser feito do celular."],
+              ["02", "Confirme na recepção", "A equipe confirma sua matrícula e a data de entrada. O pagamento pode ser Pix, dinheiro, crédito ou débito."],
+              ["03", "Acompanhe na sua área", "Veja plano, vencimento, histórico e chave Pix. Atualize seus dados quando quiser."],
+            ].map(([n, t, d]) => (
+              <li key={n} className="card p-6">
+                <span className="font-stencil text-5xl text-brand">{n}</span>
+                <h3 className="h-display mt-3 text-2xl">{t}</h3>
+                <p className="mt-2 text-sm text-muted">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </Section>
+
+        {/* PLANOS */}
+        <Section id="planos" alt eyebrow="Planos" title="Planos que cabem no seu bolso">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {plans.map((p) => (
+              <article key={p.id} className="card flex flex-col p-6">
+                <h3 className="h-display text-3xl">{p.id}</h3>
+                <p className="text-sm text-muted">{p.frequency}</p>
+                <p className="mt-5 flex items-baseline gap-1">
+                  <span className="h-display text-5xl text-olive-strong dark:text-brand">{brl(p.monthlyValue)}</span>
+                  <span className="text-sm text-muted">/mês</span>
+                </p>
+                {p.cycleMonths > 1 && <p className="mt-1 text-xs text-muted">Cobrado a cada {p.cycleMonths} meses: {brl(p.monthlyValue * p.cycleMonths)}</p>}
+                <p className="mt-4 flex-1 text-sm">{p.description}</p>
+                <Link href={`/cadastro?plano=${encodeURIComponent(p.id)}`} className="btn btn-primary mt-6">Quero este plano</Link>
+              </article>
+            ))}
+          </div>
+          <p className="mt-6 text-sm text-muted">Taxa de matrícula única de {brl(settings.enrollmentFee)}, cobrada somente no primeiro pagamento. Valores sujeitos a confirmação da Arena.</p>
+        </Section>
+
+        {/* HORÁRIOS */}
+        <Section id="horarios" eyebrow="Horários" title="Escolha o seu horário">
+          <div className="card overflow-x-auto">
+            <table className="tbl min-w-[560px]">
+              <thead><tr><th>Horário</th>{SCHEDULE.days.map((d) => <th key={d} className="text-center">{d}</th>)}</tr></thead>
+              <tbody>
+                {SCHEDULE.slots.map((s) => (
+                  <tr key={s.time}>
+                    <td className="h-display text-xl">{s.time}</td>
+                    {s.days.map((v, i) => (
+                      <td key={i} className="text-center">{v === 1 ? <span className="badge b-ok">Treino</span> : v === 2 ? <span className="badge b-today">Kids</span> : <span className="text-muted/40">—</span>}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-muted">{SCHEDULE.note}</p>
+        </Section>
+
+        {/* COMUNIDADE */}
+        <Section alt eyebrow="Mais que comunidade" title="Treine por resultado. Apaixone-se pelos amigos.">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {["Treino em grupo", "Competições", "Kids", "Pós-treino", "Coaches", "Eventos", "Adapt+", "Resultados"].map((t, i) => (
+              <div key={t} className={`photo-ph relative grid place-items-end overflow-hidden rounded-xl p-3 aspect-square`}>
+                <Logo mark className="absolute inset-0 m-auto h-16 opacity-25" />
+                <span className="relative text-xs font-bold uppercase tracking-widest text-[#f6f0e0]">{t} · [foto]</span>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        {/* DEPOIMENTOS */}
+        <Section eyebrow="Quem treina" title="O que dizem os alunos">
+          <div className="grid gap-5 md:grid-cols-3">
+            {TESTIMONIALS.map((t, i) => (
+              <figure key={i} className="card p-6">
+                <blockquote className="text-sm">{t.text}</blockquote>
+                <figcaption className="mt-4 text-xs font-bold uppercase tracking-widest text-muted">{t.name}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </Section>
+
+        {/* ÁREA DO ALUNO */}
+        <section className="bg-olive py-16 text-[#f6f0e0]">
+          <div className="wrap grid items-center gap-8 md:grid-cols-2">
+            <div>
+              <p className="h-display text-sm tracking-[0.25em] text-brand">ÁREA DO ALUNO</p>
+              <h2 className="h-display mt-2 text-4xl sm:text-5xl">Seu plano na palma da mão</h2>
+              <p className="mt-4 max-w-md text-[#f6f0e0]/85">Consulte o vencimento, copie a chave Pix, veja seu histórico de pagamentos, atualize seus dados e peça troca de plano, tudo pelo celular.</p>
+              <Link href="/entrar" className="btn btn-primary mt-6">Entrar na minha área</Link>
+            </div>
+            <ul className="grid gap-3 text-sm sm:grid-cols-2">
+              {["Meu plano e vencimento", "Pix com copia e cola", "Histórico de pagamentos", "Meus dados e saúde", "Privacidade e LGPD", "Pedir troca de plano"].map((x) => (
+                <li key={x} className="rounded-lg border border-white/15 bg-black/20 px-4 py-3 font-semibold">✓ {x}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <Section id="faq" eyebrow="Dúvidas" title="Perguntas frequentes">
+          <div className="max-w-3xl divide-y divide-line rounded-xl border border-line bg-surface">
+            {FAQ.map((f) => (
+              <details key={f.q} className="group p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                  {f.q}<span className="text-brand transition group-open:rotate-45" aria-hidden>+</span>
+                </summary>
+                <p className="mt-3 text-sm text-muted">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </Section>
+
+        {/* CTA FINAL */}
+        <section className="border-t border-line bg-surface py-16 text-center">
+          <div className="wrap">
+            <h2 className="h-display text-5xl sm:text-7xl">Bora <span className="font-stencil text-brand">evoluir?</span></h2>
+            <p className="mx-auto mt-4 max-w-md text-muted">Faça sua matrícula online ou fale com a gente agora mesmo.</p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link href="/cadastro" className="btn btn-primary">Matricule-se</Link>
+              <a href={WA()} className="btn btn-ghost">Falar no WhatsApp</a>
+            </div>
+            <p className="mt-6 text-xs text-muted">{SITE.address}</p>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

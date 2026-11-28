@@ -1,0 +1,98 @@
+import "server-only";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_SETTINGS } from "../defaults";
+import type { Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Settings, Student, StudentPrivate } from "../types";
+import type { Repo } from "./types";
+
+/**
+ * Acesso a dados via Supabase usando a chave service_role, SOMENTE no servidor.
+ * Toda autorização (admin x aluno) é feita nas rotas/ações antes de chamar o repositório;
+ * o RLS fica ligado sem políticas, então chaves públicas (anon) não leem nada.
+ */
+let client: SupabaseClient | null = null;
+const db = () =>
+  (client ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } }));
+
+const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+const camel = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+const toRow = (o: object) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [snake(k), v]));
+const fromRow = <T,>(r: Record<string, unknown>): T => Object.fromEntries(Object.entries(r).map(([k, v]) => [camel(k), v])) as T;
+const rows = <T,>(data: unknown): T[] => ((data ?? []) as Record<string, unknown>[]).map((r) => fromRow<T>(r));
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(`Supabase: ${res.error.message}`);
+  return res.data;
+}
+
+export const supabaseRepo: Repo = {
+  mode: "supabase",
+
+  async listPlans() { return rows<Plan>(check(await db().from("plans").select("*").order("sort_order"))).map((p) => ({ ...p, monthlyValue: Number(p.monthlyValue) })); },
+  async savePlans(plans) { check(await db().from("plans").upsert(plans.map(toRow))); },
+  async getSettings() {
+    const data = check(await db().from("settings").select("data").eq("id", 1).maybeSingle());
+    const saved = (data?.data ?? {}) as Partial<Settings>;
+    return { ...DEFAULT_SETTINGS, ...saved, messages: { ...DEFAULT_SETTINGS.messages, ...(saved.messages ?? {}) } };
+  },
+  async saveSettings(s) { check(await db().from("settings").upsert({ id: 1, data: s })); },
+
+  async listStudents() { return rows<Student>(check(await db().from("students").select("*").order("registered_at", { nullsFirst: true }))); },
+  async getStudent(id) {
+    const r = check(await db().from("students").select("*").eq("id", id).maybeSingle());
+    return r ? fromRow<Student>(r) : null;
+  },
+  async findStudentByEmail(email) {
+    const r = check(await db().from("students").select("*").ilike("email", email).limit(1).maybeSingle());
+    return r ? fromRow<Student>(r) : null;
+  },
+  async createStudent(s, priv) {
+    const created = fromRow<Student>(check(await db().from("students").insert(toRow(s)).select().single())!);
+    if (priv) check(await db().from("student_private").insert(toRow({ ...priv, studentId: created.id })));
+    return created;
+  },
+  async updateStudent(id, patch) { check(await db().from("students").update(toRow(patch)).eq("id", id)); },
+  async deleteStudent(id) {
+    // student_private, payments e pedidos caem por ON DELETE CASCADE; registrations vira NULL.
+    check(await db().from("students").delete().eq("id", id));
+  },
+
+  async getPrivate(id) {
+    const r = check(await db().from("student_private").select("*").eq("student_id", id).maybeSingle());
+    return r ? fromRow<StudentPrivate>(r) : null;
+  },
+  async savePrivate(p) { check(await db().from("student_private").upsert(toRow(p))); },
+
+  async listPayments(studentId) {
+    let q = db().from("payments").select("*").order("date");
+    if (studentId) q = q.eq("student_id", studentId);
+    return rows<Payment>(check(await q)).map((p) => ({ ...p, planValue: Number(p.planValue), enrollmentFee: Number(p.enrollmentFee), total: Number(p.total) }));
+  },
+  async insertPayment(p) {
+    const r = fromRow<Payment>(check(await db().from("payments").insert(toRow(p)).select().single())!);
+    return { ...r, planValue: Number(r.planValue), enrollmentFee: Number(r.enrollmentFee), total: Number(r.total) };
+  },
+  async updatePayment(id, patch) { check(await db().from("payments").update(toRow(patch)).eq("id", id)); },
+  async deletePayment(id) { check(await db().from("payments").delete().eq("id", id)); },
+
+  async listRegistrations() { return rows<RegistrationLog>(check(await db().from("registrations").select("*").order("created_at", { ascending: false }).limit(300))); },
+  async logRegistration(r) { check(await db().from("registrations").insert(toRow(r))); },
+
+  async listPlanChanges(studentId) {
+    let q = db().from("plan_change_requests").select("*").order("created_at", { ascending: false });
+    if (studentId) q = q.eq("student_id", studentId);
+    return rows<PlanChangeRequest>(check(await q));
+  },
+  async createPlanChange(r) { check(await db().from("plan_change_requests").insert(toRow(r))); },
+  async resolvePlanChange(id, status) { check(await db().from("plan_change_requests").update({ status }).eq("id", id)); },
+
+  async listPrivacyRequests(studentId) {
+    let q = db().from("privacy_requests").select("*").order("created_at", { ascending: false });
+    if (studentId) q = q.eq("student_id", studentId);
+    return rows<PrivacyRequest>(check(await q));
+  },
+  async createPrivacyRequest(r) { check(await db().from("privacy_requests").insert(toRow(r))); },
+  async resolvePrivacyRequest(id) { check(await db().from("privacy_requests").update({ status: "ATENDIDO" }).eq("id", id)); },
+
+  async addAudit(a) { check(await db().from("audit_log").insert(toRow(a))); },
+  async listAudit(limit = 200) { return rows<AuditEntry>(check(await db().from("audit_log").select("*").order("at", { ascending: false }).limit(limit))); },
+};

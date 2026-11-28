@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+/* O tema vem do atributo data-theme no <html> (claro | escuro). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---- Paleta extraída dos logotipos: oliva #4C5A3A · areia #D9C7A2 · amarelo #F5B500 · preto ---- */
+:root,
+[data-theme="light"] {
+  --bg: #faf8f2;
+  --surface: #ffffff;
+  --surface-2: #f2eee3;
+  --line: #e2dccb;
+  --fg: #1b1f13;
+  --muted: #5f6650;
+  --brand: #f5b500;
+  --brand-fg: #17150a;
+  --olive: #4c5a3a;
+  --olive-strong: #3d4a2e;
+  --sand: #d9c7a2;
+  --link: #3d4a2e;
+  --ok: #4f7a3a;
+  --soon: #b7791f;
+  --today: #a87d00;
+  --overdue: #c0392b;
+  --inactive: #6b7280;
+  --pre: #8a7447;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #0a0b08;
+  --surface: #12140d;
+  --surface-2: #1b1e14;
+  --line: #2b3020;
+  --fg: #f1ead9;
+  --muted: #a9a38f;
+  --brand: #f5b500;
+  --brand-fg: #14130a;
+  --olive: #4c5a3a;
+  --olive-strong: #6b7d52;
+  --sand: #d9c7a2;
+  --link: #d9c7a2;
+  --ok: #8fb36b;
+  --soon: #f0b429;
+  --today: #f5d000;
+  --overdue: #f26b5b;
+  --inactive: #9ca3af;
+  --pre: #d9c7a2;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-olive: var(--olive);
+  --color-olive-strong: var(--olive-strong);
+  --color-sand: var(--sand);
+  --color-link: var(--link);
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-stencil: "Saira Stencil One", "Barlow Condensed", sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--brand); color: var(--brand-fg); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+
+/* Logo: troca automática conforme o tema */
+.logo-dark { display: none; }
+[data-theme="dark"] .logo-dark { display: block; }
+[data-theme="dark"] .logo-light { display: none; }
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .h-display { font-family: var(--font-display); @apply font-extrabold uppercase leading-[0.95] tracking-tight; }
+  .eyebrow { font-family: var(--font-display); @apply text-sm font-bold uppercase tracking-[0.25em] text-olive-strong; }
+  [data-theme="dark"] .eyebrow { color: var(--brand); }
+
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-5 py-2.5 text-sm font-bold uppercase tracking-wide transition active:scale-[0.98] disabled:opacity-50; font-family: var(--font-display); letter-spacing: 0.06em; }
+  .btn-primary { background: var(--brand); color: var(--brand-fg); }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-olive { background: var(--olive); color: #f6f0e0; }
+  .btn-olive:hover { filter: brightness(1.12); }
+  .btn-ghost { @apply border border-line bg-transparent text-fg; }
+  .btn-ghost:hover { background: var(--surface-2); }
+  .btn-danger { @apply border border-transparent text-white; background: #b4352a; }
+  .btn-sm { @apply px-3 py-1.5 text-xs; }
+
+  .card { @apply rounded-xl border border-line bg-surface; }
+  .input { @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg placeholder:text-muted/70; }
+  .input:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: transparent; }
+  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-muted; }
+  .hint { @apply mt-1 text-xs text-muted; }
+
+  .badge { @apply inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide; }
+  .b-ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
+  .b-soon { color: var(--soon); background: color-mix(in srgb, var(--soon) 18%, transparent); }
+  .b-today { color: var(--today); background: color-mix(in srgb, var(--today) 22%, transparent); }
+  .b-overdue { color: var(--overdue); background: color-mix(in srgb, var(--overdue) 16%, transparent); }
+  .b-inactive { color: var(--inactive); background: color-mix(in srgb, var(--inactive) 18%, transparent); }
+  .b-pre { color: var(--pre); background: color-mix(in srgb, var(--pre) 20%, transparent); }
+  .b-check { color: var(--overdue); background: color-mix(in srgb, var(--overdue) 12%, transparent); }
+
+  /* linhas da tabela com a cor da situação */
+  .row-today { background: color-mix(in srgb, var(--today) 9%, transparent); }
+  .row-soon { background: color-mix(in srgb, var(--soon) 9%, transparent); }
+  .row-overdue { background: color-mix(in srgb, var(--overdue) 9%, transparent); }
+  .row-inactive { opacity: 0.7; }
+  .row-pre { background: color-mix(in srgb, var(--pre) 10%, transparent); }
+
+  .tbl { @apply w-full text-left text-sm; }
+  .tbl th { @apply whitespace-nowrap border-b border-line px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-muted; }
+  .tbl td { @apply border-b border-line/60 px-3 py-2.5 align-middle; }
+}
+
+/* Marquee de benefícios */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { animation: marquee 38s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } html { scroll-behavior: auto; } }
+
+/* Textura militar discreta */
+.hazard {
+  background-image: repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--brand) 14%, transparent) 14px 22px);
+}
+.photo-ph {
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--olive) 70%, #000) 0%, color-mix(in srgb, var(--olive) 35%, var(--surface-2)) 100%);
+}
