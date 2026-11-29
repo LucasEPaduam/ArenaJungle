@@ -13,8 +13,8 @@ export const SITE = {
   whatsappLabel: "(92) 9 8594-9927",
   email: "Arena.junglecross@gmail.com",
   lgpdEmail: "Arena.junglecross@gmail.com",
-  instagram: "https://instagram.com/",
-  instagramHandle: "@arenajungle",
+  instagram: "https://instagram.com/arenajunglee",
+  instagramHandle: "@arenajunglee",
   mapsUrl: "https://share.google/elDz40Uk3QH1dUtgf",
   /** ponto exato do mapa incorporado: "latitude,longitude" */
   mapsCoords: "-3.0510372709940397, -59.98284889547484",
