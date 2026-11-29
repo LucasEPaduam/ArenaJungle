@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BENEFITS, FAQ, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA } from "@/config/site";
+import { BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA } from "@/config/site";
 import { Logo } from "@/components/Logo";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { loadBase } from "@/lib/services";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 function Section({ id, eyebrow, title, children, alt = false }: { id?: string; eyebrow: string; title: React.ReactNode; children: React.ReactNode; alt?: boolean }) {
   return (
-    <section id={id} className={`scroll-mt-16 py-16 sm:py-24 ${alt ? "bg-surface" : ""}`}>
+    <section id={id} className={`scroll-mt-20 py-16 lg:scroll-mt-28 sm:py-24 ${alt ? "bg-surface" : ""}`}>
       <div className="wrap">
         <p className="eyebrow">{eyebrow}</p>
         <h2 className="h-display mt-2 max-w-3xl text-4xl sm:text-6xl">{title}</h2>
@@ -214,7 +214,11 @@ export default async function Home() {
               <Link href="/cadastro" className="btn btn-primary">Matricule-se</Link>
               <a href={WA()} className="btn btn-ghost">Falar no WhatsApp</a>
             </div>
-            <p className="mt-6 text-xs text-muted">{SITE.address}</p>
+            <div className="card mx-auto mt-10 max-w-3xl overflow-hidden">
+              <iframe src={MAP_EMBED_URL} title={`Mapa: ${SITE.name} — ${SITE.address}`} className="block h-72 w-full border-0 sm:h-96"
+                loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+            </div>
+            <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-semibold text-link underline">Abrir no Google Maps</a>
           </div>
         </section>
       </main>

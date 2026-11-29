@@ -14,20 +14,20 @@ const NAV = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur">
-      <div className="wrap flex h-16 items-center gap-3 sm:gap-4">
-        <Link href="/" aria-label="Arena Jungle — início" className="flex shrink-0 items-center">
-          <span className="sm:hidden"><Logo mark className="h-9" /></span>
-          <span className="hidden sm:block"><Logo className="h-11" /></span>
+      {/* desktop: colunas laterais iguais (1fr) mantêm a navegação no centro da tela */}
+      <div className="wrap flex h-20 items-center gap-3 sm:gap-4 lg:grid lg:h-28 lg:grid-cols-[1fr_auto_1fr]">
+        <Link href="/" aria-label="Arena Jungle — início" className="flex shrink-0 items-center lg:justify-self-start">
+          <Logo className="h-16 lg:h-24" />
         </Link>
-        <nav className="ml-6 hidden items-center gap-6 lg:flex" aria-label="Principal">
+        <nav className="hidden items-center gap-6 lg:flex xl:gap-10" aria-label="Principal">
           {NAV.map((n) => (
-            <a key={n.href} href={n.href} className="h-display text-base tracking-wide text-muted hover:text-fg">{n.label}</a>
+            <a key={n.href} href={n.href} className="h-display py-2 text-xl tracking-wide text-muted hover:text-fg xl:text-2xl">{n.label}</a>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <ThemeToggle />
-          <Link href="/entrar" className="btn btn-ghost btn-sm hidden sm:inline-flex">Entrar</Link>
-          <Link href="/cadastro" className="btn btn-primary btn-sm">Matricule-se</Link>
+        <div className="ml-auto flex items-center gap-2 lg:justify-self-end">
+          <ThemeToggle className="lg:h-11 lg:w-11" />
+          <Link href="/entrar" className="btn btn-ghost btn-sm hidden sm:inline-flex lg:px-4 lg:py-2.5 lg:text-sm">Entrar</Link>
+          <Link href="/cadastro" className="btn btn-primary btn-sm lg:px-4 lg:py-2.5 lg:text-sm">Matricule-se</Link>
           <MobileMenu items={NAV} />
         </div>
       </div>

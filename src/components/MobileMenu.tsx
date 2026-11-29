@@ -32,11 +32,11 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
       </button>
 
       {open && (
-        <div id="menu-site" className="absolute inset-x-0 top-full border-b border-line bg-bg shadow-lg">
+        <div id="menu-site" className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-line bg-bg shadow-lg">
           <nav aria-label="Principal" className="wrap flex flex-col py-3">
             {items.map((n) => (
               <a key={n.href} href={n.href} onClick={close}
-                className="h-display border-b border-line/60 py-3 text-xl tracking-wide text-muted last:border-b-0 hover:text-fg">
+                className="h-display border-b border-line/60 py-3.5 text-2xl tracking-wide text-muted last:border-b-0 hover:text-fg">
                 {n.label}
               </a>
             ))}

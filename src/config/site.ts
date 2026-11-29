@@ -5,21 +5,29 @@
 export const SITE = {
   name: "Arena Jungle",
   tagline: "Treino • Foco • Evolução",
-  legalName: "[PREENCHER: razão social]",
-  cnpj: "[PREENCHER: CNPJ]",
-  address: "[PREENCHER: endereço da Arena e cidade]",
+  legalName: "Arena Jungle",
+  cnpj: "69.225.000/0001-96",
+  address: "Rua B-5 - Novo Aleixo, Manaus - AM",
   /** somente dígitos com DDI. Ex.: 5592999999999 */
-  whatsapp: "5592000000000",
-  whatsappLabel: "(92) 0 0000-0000",
-  email: "[PREENCHER: e-mail de contato]",
-  lgpdEmail: "[PREENCHER: e-mail do encarregado de dados (LGPD)]",
+  whatsapp: "5592985949927",
+  whatsappLabel: "(92) 9 8594-9927",
+  email: "Arena.junglecross@gmail.com",
+  lgpdEmail: "Arena.junglecross@gmail.com",
   instagram: "https://instagram.com/",
   instagramHandle: "@arenajungle",
-  mapsUrl: "",
+  mapsUrl: "https://share.google/elDz40Uk3QH1dUtgf",
+  /** ponto exato do mapa incorporado: "latitude,longitude" */
+  mapsCoords: "-3.0510372709940397, -59.98284889547484",
   trialMessage: "Olá! Quero agendar uma aula experimental na Arena Jungle.",
 } as const;
 
 export const WA = (text: string = SITE.trialMessage) => `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
+
+/**
+ * Mapa incorporado na landing. O link de compartilhamento (mapsUrl) não pode ser exibido dentro do site,
+ * por isso o mapa é montado a partir das coordenadas (SITE.mapsCoords).
+ */
+export const MAP_EMBED_URL = `https://www.google.com/maps?q=${encodeURIComponent(SITE.mapsCoords)}&z=17&hl=pt-BR&output=embed`;
 
 export const BENEFITS = [
   "Fortalecimento corporal", "Força e potência", "Redução de gordura", "Condicionamento cardiorrespiratório",
