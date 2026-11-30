@@ -11,7 +11,12 @@ export const dynamic = "force-dynamic";
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ erro?: string; enviado?: string }> }) {
   const sp = await searchParams;
   const live = isSupabaseConfigured();
-  const students = !live && demoAllowed() ? (await repo().listStudents()).filter((s) => s.entryDate) : [];
+  const demo = !live && demoAllowed();
+  const students = demo ? (await repo().listStudents()).filter((s) => s.entryDate) : [];
+  // responsáveis que só pagam (não têm ficha de aluno) e já têm dependente matriculado
+  const payers = demo
+    ? (await repo().listPayers()).filter((p) => p.email && students.some((s) => s.payerId === p.id) && !students.some((s) => s.email === p.email))
+    : [];
 
   return (
     <>
@@ -48,11 +53,12 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
                 <button className="btn btn-primary w-full">Entrar como administrador</button>
               </form>
               <form action={demoLogin} className="space-y-2">
-                <label className="label" htmlFor="who">Ou entrar como aluno</label>
+                <label className="label" htmlFor="who">Ou entrar como aluno ou responsável</label>
                 <select id="who" name="who" className="input" defaultValue={students[0]?.id}>
                   {students.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.planId}</option>)}
+                  {payers.map((p) => <option key={p.id} value={`payer:${p.id}`}>{p.name} — responsável</option>)}
                 </select>
-                <button className="btn btn-olive w-full">Entrar como aluno</button>
+                <button className="btn btn-olive w-full">Entrar</button>
               </form>
             </div>
           )}

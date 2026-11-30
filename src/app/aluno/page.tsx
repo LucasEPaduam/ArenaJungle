@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { CopyButton } from "@/components/CopyButton";
+import { MemberTabs } from "@/components/MemberTabs";
 import { Flash, PageTitle, StatusBadge } from "@/components/ui";
 import { formatBR } from "@/lib/dates";
-import { computeStudent } from "@/lib/rules";
+import { billingGroups, buildRows, firstName, toPayerMap } from "@/lib/rules";
 import { loadBase } from "@/lib/services";
-import { requireStudent } from "@/lib/session";
+import { requireStudent, resolveStudentId } from "@/lib/session";
 import { brl } from "@/lib/validators";
 import { requestPlanChange } from "./actions";
 
@@ -16,34 +18,69 @@ function friendly(kind: string, daysLeft: number | null): { text: string; kind: 
   return { text: "Plano vencido", kind: "overdue" };
 }
 
-export default async function MeuPlano({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
+export default async function MeuPlano({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string; aluno?: string }> }) {
   const sp = await searchParams;
   const me = await requireStudent();
   const { r, plans, settings, today } = await loadBase();
-  const s = (await r.getStudent(me.studentId))!;
-  const d = computeStudent(s, plans.find((p) => p.id === s.planId), settings, today);
+  const [students, payers] = await Promise.all([r.listStudents(), r.listPayers()]);
+  const payerMap = toPayerMap(payers);
+  // só a própria família entra nos cálculos desta página
+  const family = buildRows(students.filter((x) => me.familyIds.includes(x.id)), [], plans, settings, today)
+    .sort((a, b) => me.familyIds.indexOf(a.student.id) - me.familyIds.indexOf(b.student.id));
+  const selected = resolveStudentId(me, sp.aluno);
+  const { student: s, d } = family.find((x) => x.student.id === selected)!;
+  const showFamily = family.length > 1 || me.isPayer;
+  const dueNow = billingGroups(family, payerMap, settings).reduce((sum, g) => sum + g.total, 0);
+  const payer = s.payerId ? payerMap.get(s.payerId) : undefined;
   const st = friendly(d.statusKind, d.daysLeft);
   const changes = await r.listPlanChanges(s.id);
   const pending = changes.find((c) => c.status === "PENDENTE");
 
+  const subject = s.payerId && me.isPayer ? `O plano de ${firstName(s.name)}` : "Seu plano";
   let notice: string | null = null;
   if (d.daysLeft !== null) {
-    if (d.daysLeft < 0) notice = `Seu plano venceu há ${-d.daysLeft} ${-d.daysLeft === 1 ? "dia" : "dias"}. Regularize para continuar evoluindo.`;
-    else if (d.daysLeft === 0) notice = "Seu plano vence hoje.";
-    else if (d.daysLeft <= settings.reminderDays) notice = `Seu plano vence em ${d.daysLeft} ${d.daysLeft === 1 ? "dia" : "dias"} (${formatBR(d.due)}).`;
+    if (d.daysLeft < 0) notice = `${subject} venceu há ${-d.daysLeft} ${-d.daysLeft === 1 ? "dia" : "dias"}. Regularize para continuar evoluindo.`;
+    else if (d.daysLeft === 0) notice = `${subject} vence hoje.`;
+    else if (d.daysLeft <= settings.reminderDays) notice = `${subject} vence em ${d.daysLeft} ${d.daysLeft === 1 ? "dia" : "dias"} (${formatBR(d.due)}).`;
   }
 
   return (
     <>
-      <PageTitle title={`Olá, ${s.name.split(" ")[0]}!`} sub="Acompanhe seu plano e pagamentos." />
+      <PageTitle title={`Olá, ${firstName(me.name)}!`} sub="Acompanhe o plano e os pagamentos." />
       <Flash ok={sp.ok} erro={sp.erro} />
+      {showFamily && (
+        <section className="card mb-5 overflow-x-auto">
+          <div className="flex flex-wrap items-end justify-between gap-3 p-6 pb-2">
+            <h2 className="h-display text-3xl">Minha família</h2>
+            <p className="text-right"><span className="label">A pagar agora</span><span className="h-display text-3xl">{brl(dueNow)}</span></p>
+          </div>
+          <table className="tbl min-w-[560px]">
+            <thead><tr><th>Aluno</th><th>Plano</th><th>Vencimento</th><th>Situação</th><th className="text-right">Valor</th></tr></thead>
+            <tbody>
+              {family.map((m) => {
+                const f = friendly(m.d.statusKind, m.d.daysLeft);
+                return (
+                  <tr key={m.student.id} className={m.student.id === s.id ? "bg-surface-2" : ""}>
+                    <td><Link href={`/aluno?aluno=${m.student.id}`} className="font-semibold hover:underline">{m.student.name}</Link></td>
+                    <td>{m.student.planId}</td><td>{formatBR(m.d.due)}</td>
+                    <td><StatusBadge kind={f.kind}>{f.text}</StatusBadge></td>
+                    <td className="text-right font-semibold">{brl(m.d.value)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
+      <MemberTabs members={family.map((m) => m.student)} selected={s.id} path="/aluno" />
+      {payer && <p className="mb-5 rounded-md bg-surface-2 px-4 py-2.5 text-sm">Pagamento feito por {payer.name}.</p>}
       {notice && <p role="status" className={`mb-5 rounded-md px-4 py-3 text-sm font-semibold ${st.kind === "overdue" ? "b-overdue" : "b-soon"}`}>{notice}</p>}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="card p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="eyebrow">Meu plano</p>
+              <p className="eyebrow">{family.length > 1 ? `Plano de ${firstName(s.name)}` : "Meu plano"}</p>
               <h2 className="h-display mt-1 text-4xl">{s.planId}</h2>
               <p className="text-sm text-muted">{d.plan?.frequency}</p>
             </div>
@@ -86,6 +123,7 @@ export default async function MeuPlano({ searchParams }: { searchParams: Promise
             <p className="mt-3 text-sm">Pedido em análise: <strong>{pending.requestedPlanId}</strong>. A equipe responderá em breve.</p>
           ) : (
             <form action={requestPlanChange} className="mt-3 grid gap-3 sm:grid-cols-[220px_1fr_auto] sm:items-end">
+              <input type="hidden" name="aluno" value={s.id} />
               <div>
                 <label className="label" htmlFor="planId">Novo plano</label>
                 <select id="planId" name="planId" className="input" required defaultValue="">

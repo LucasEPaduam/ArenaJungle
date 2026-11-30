@@ -8,7 +8,7 @@ import { isSupabaseConfigured } from "@/lib/repo";
 export async function demoLogin(formData: FormData) {
   if (isSupabaseConfigured() || !demoAllowed()) redirect("/entrar");
   const who = String(formData.get("who") ?? "");
-  const value = who === "admin" ? "admin" : who ? `student:${who}` : "";
+  const value = who === "admin" ? "admin" : who.startsWith("payer:") ? who : who ? `student:${who}` : "";
   if (!value) redirect("/entrar");
   (await cookies()).set(DEMO_COOKIE, value, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 8 });
   redirect("/painel");
