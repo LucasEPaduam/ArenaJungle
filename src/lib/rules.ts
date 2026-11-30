@@ -2,10 +2,10 @@
  * Regras de negócio da Arena Jungle (seção 3 do documento de requisitos).
  * Funções PURAS: recebem dados + "hoje" e devolvem resultados. Sem banco, sem I/O.
  */
-import { addDays, addMonths, diffDays, monthLabel, monthKey, lastMonths } from "./dates";
+import { addDays, addMonths, diffDays, formatBR, monthLabel, monthKey, lastMonths } from "./dates";
 import { ADAPT_PLAN, KIDS_PLAN } from "./types";
-import type { Channel, MessageKey, Payment, PaymentMethod, Plan, Settings, Student } from "./types";
-import { brl } from "./validators";
+import type { Channel, MessageKey, Payer, Payment, PaymentMethod, Plan, Settings, Student } from "./types";
+import { brNumber, normalizeName, phoneKey } from "./validators";
 
 /* ---------- vencimento ---------- */
 
@@ -41,7 +41,7 @@ export type MessageType = 1 | 2 | 3 | 4 | 5;
 
 export interface Derived {
   plan: Plan | undefined;
-  /** valor a cobrar no ciclo (semestral = mensal × 6) */
+  /** valor a cobrar no ciclo (mensal × meses do ciclo) */
   value: number;
   due: string | null;
   daysLeft: number | null;
@@ -57,6 +57,23 @@ export const planCharge = (p: Plan | undefined) => (p ? Math.round(p.monthlyValu
 
 const IN_PERSON: PaymentMethod[] = ["DINHEIRO", "CRÉDITO", "DÉBITO"];
 
+/** Texto e cor do status a partir dos dias que faltam para o vencimento (negativo = atraso). */
+export function dueStatus(daysLeft: number, st: Settings): { statusText: string; statusKind: StatusKind } {
+  let statusText: string;
+  if (daysLeft === 0) statusText = "VENCE HOJE";
+  else if (daysLeft > 0) statusText = `RESTAM ${daysLeft} ${daysLeft === 1 ? "DIA" : "DIAS"}`;
+  else statusText = `VENCIDO HÁ ${-daysLeft} ${-daysLeft === 1 ? "DIA" : "DIAS"}`;
+
+  let statusKind: StatusKind;
+  if (-daysLeft > st.inactivateAfterDays) statusKind = "inactive";
+  else if (daysLeft < 0) statusKind = "overdue";
+  else if (daysLeft === 0) statusKind = "today";
+  else if (daysLeft <= st.reminderDays) statusKind = "soon";
+  else statusKind = "ok";
+
+  return { statusText, statusKind };
+}
+
 export function computeStudent(s: Student, plan: Plan | undefined, st: Settings, today: string): Derived {
   const value = planCharge(plan);
   const { due, flag } = computeDue(s.entryDate, s.lastPaymentDate, plan?.cycleMonths ?? 1, st.advanceToleranceDays);
@@ -70,17 +87,7 @@ export function computeStudent(s: Student, plan: Plan | undefined, st: Settings,
   const situation: Situation = -daysLeft > st.inactivateAfterDays ? "INATIVO" : "ATIVO";
   const paid = s.lastPaymentDate && daysLeft > 0 ? "PAGO" : "NÃO PAGO";
 
-  let statusText: string;
-  if (daysLeft === 0) statusText = "VENCE HOJE";
-  else if (daysLeft > 0) statusText = `RESTAM ${daysLeft} ${daysLeft === 1 ? "DIA" : "DIAS"}`;
-  else statusText = `VENCIDO HÁ ${-daysLeft} ${-daysLeft === 1 ? "DIA" : "DIAS"}`;
-
-  let statusKind: StatusKind;
-  if (situation === "INATIVO") statusKind = "inactive";
-  else if (daysLeft < 0) statusKind = "overdue";
-  else if (daysLeft === 0) statusKind = "today";
-  else if (daysLeft <= st.reminderDays) statusKind = "soon";
-  else statusKind = "ok";
+  const { statusText, statusKind } = dueStatus(daysLeft, st);
 
   let message: MessageType | null = null;
   if (situation === "INATIVO") message = 5; // reativação: ação manual do admin
@@ -108,20 +115,173 @@ export const MESSAGE_LABEL: Record<MessageType, string> = {
   5: "5 · Reativação",
 };
 
-export function renderMessage(template: string, vars: { NOME: string; VALOR: string; VENC: string; DIAS: string; PIX: string; QR: string }) {
-  return template.replace(/\{(NOME|VALOR|VENC|DIAS|PIX|QR)\}/g, (_, k: keyof typeof vars) => vars[k] ?? "");
+export type MessageVar = "NOME" | "PLANO" | "VALOR" | "VENC" | "DIAS" | "PIX" | "QR" | "SEMESTRAL" | "QUEM";
+
+export function renderMessage(template: string, vars: Partial<Record<MessageVar, string>>) {
+  return template.replace(/\{(NOME|PLANO|VALOR|VENC|DIAS|PIX|QR|SEMESTRAL|QUEM)\}/g, (_, k: MessageVar) => vars[k] ?? "");
 }
 
-export function buildMessage(type: MessageType, s: Student, d: Derived, st: Settings, formatDate: (iso: string | null) => string) {
-  const firstName = s.name.split(" ")[0];
-  return renderMessage(st.messages[MESSAGE_KEY[type]], {
-    NOME: firstName,
-    VALOR: brl(d.value),
-    VENC: formatDate(d.due),
-    DIAS: d.daysLeft === null ? "" : String(Math.abs(d.daysLeft)),
-    PIX: st.pixKey || "(chave Pix a configurar)",
-    QR: st.pixQrUrl || "",
+const paymentVars = (st: Settings) => ({ PIX: st.pixKey || "(chave Pix a configurar)", QR: st.pixQrUrl || "" });
+
+/* ---------- pagador e cobrança agrupada ---------- */
+
+export type PayerMap = Map<string, Payer>;
+export const toPayerMap = (payers: Payer[]): PayerMap => new Map(payers.map((p) => [p.id, p]));
+
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
+
+/** Nome de quem paga pelo aluno (o próprio, quando não há pagador). */
+export const payerName = (s: Student, payers: PayerMap) => (s.payerId ? (payers.get(s.payerId)?.name ?? "") : s.name);
+/** WhatsApp para onde vão as cobranças do aluno. */
+export const billingPhone = (s: Student, payers: PayerMap) => (s.payerId ? (payers.get(s.payerId)?.whatsapp ?? "") : s.whatsapp);
+/** Chave de agrupamento. Vazia = sem WhatsApp (nunca agrupa). */
+export const payerKey = (s: Student, payers: PayerMap) => phoneKey(billingPhone(s, payers));
+
+/** L = lembrete (1) · V = vencimento (2 e 3) · R = regularize (4) */
+export type BillingPhase = "L" | "V" | "R";
+const PHASE: Record<1 | 2 | 3 | 4, BillingPhase> = { 1: "L", 2: "V", 3: "V", 4: "R" };
+export const MAX_NAMES = 6;
+
+export interface BillingGroup {
+  id: string;
+  key: string; // vazia = SEM WHATSAPP
+  phase: BillingPhase;
+  /** quem paga por si primeiro, depois os dependentes por ordem de cadastro */
+  members: Row[];
+  /** primeiros nomes de todos os membros */
+  names: string[];
+  payerName: string;
+  whatsapp: string;
+  /** um único aluno que paga por si */
+  selfOnly: boolean;
+  total: number;
+  due: string;
+  daysLeft: number;
+  statusText: string;
+  statusKind: StatusKind;
+  type: MessageType;
+  hasLoyalty: boolean;
+}
+
+const memberOrder = (a: Row, b: Row) =>
+  Number(!!a.student.payerId) - Number(!!b.student.payerId) || (a.student.registeredAt ?? "").localeCompare(b.student.registeredAt ?? "");
+
+/** Cobranças pendentes (mensagens 1 a 4 de alunos ATIVOS), uma por pagador e fase. */
+export function billingGroups(rows: Row[], payers: PayerMap, st: Settings): BillingGroup[] {
+  const buckets = new Map<string, { key: string; phase: BillingPhase; members: Row[] }>();
+  for (const r of rows) {
+    const type = r.d.message;
+    if (r.d.situation !== "ATIVO" || !type || type === 5) continue;
+    const key = payerKey(r.student, payers);
+    const phase = PHASE[type];
+    const id = key ? `${key}|${phase}` : `sem:${r.student.id}`;
+    const bucket = buckets.get(id) ?? { key, phase, members: [] };
+    bucket.members.push(r);
+    buckets.set(id, bucket);
+  }
+  return [...buckets]
+    .map(([id, { key, phase, members }]): BillingGroup => {
+      members.sort(memberOrder);
+      const lead = members[0];
+      const first = members.reduce((a, b) => (b.d.due! < a.d.due! ? b : a));
+      return {
+        id,
+        key,
+        phase,
+        members,
+        names: members.map((m) => firstName(m.student.name)),
+        payerName: payerName(lead.student, payers),
+        whatsapp: billingPhone(lead.student, payers),
+        selfOnly: members.length === 1 && !lead.student.payerId,
+        total: Math.round(members.reduce((sum, m) => sum + m.d.value, 0) * 100) / 100,
+        due: first.d.due!,
+        daysLeft: first.d.daysLeft!,
+        ...dueStatus(first.d.daysLeft!, st),
+        type: lead.d.message!,
+        hasLoyalty: members.some((m) => (m.d.plan?.loyaltyMonths ?? 0) > 0),
+      };
+    })
+    .sort((a, b) => a.due.localeCompare(b.due) || a.payerName.localeCompare(b.payerName));
+}
+
+/** "Ana, Pedro e Lia" (no máximo 6 nomes). */
+export function listNames(names: string[]) {
+  const shown = names.slice(0, MAX_NAMES);
+  return shown.length < 2 ? (shown[0] ?? "") : `${shown.slice(0, -1).join(", ")} e ${shown[shown.length - 1]}`;
+}
+
+export function buildGroupMessage(g: BillingGroup, st: Settings) {
+  return renderMessage(st.messages[MESSAGE_KEY[g.type]], {
+    NOME: firstName(g.payerName),
+    PLANO: g.selfOnly ? "do seu plano" : `do plano de ${listNames(g.names)}`,
+    VALOR: brNumber(g.total),
+    VENC: formatBR(g.due),
+    DIAS: String(Math.abs(g.daysLeft)),
+    SEMESTRAL: g.hasLoyalty ? `\n\n${st.messages.semestral}` : "",
+    ...paymentVars(st),
   });
+}
+
+/** Reativação é sempre por aluno, enviada a quem paga. */
+export function buildReactivationMessage(r: Row, payers: PayerMap, st: Settings) {
+  const dependent = !!r.student.payerId;
+  return renderMessage(st.messages.reativacao, {
+    NOME: firstName(payerName(r.student, payers)),
+    QUEM: dependent ? firstName(r.student.name) : "você",
+    PLANO: dependent ? `do plano de ${firstName(r.student.name)}` : "do seu plano",
+    VALOR: brNumber(r.d.value),
+    VENC: formatBR(r.d.due),
+    DIAS: r.d.daysLeft === null ? "" : String(Math.abs(r.d.daysLeft)),
+    ...paymentVars(st),
+  });
+}
+
+/**
+ * Pagamento em família: os outros alunos do mesmo pagador que recebem o mesmo pagamento
+ * (ativos, já matriculados na data, vencendo até data + tolerância e ainda não pagos nela).
+ */
+export function familyTargets(paid: Student, allRows: Row[], payers: PayerMap, st: Settings, date: string): Student[] {
+  if (!st.familyPayment) return [];
+  const key = payerKey(paid, payers);
+  if (!key) return [];
+  const limit = addDays(date, st.advanceToleranceDays);
+  return allRows
+    .filter(({ student: s, d }) =>
+      s.id !== paid.id && payerKey(s, payers) === key && d.situation === "ATIVO" &&
+      !!s.entryDate && s.entryDate <= date && !!d.due && d.due <= limit &&
+      (!s.lastPaymentDate || s.lastPaymentDate < date))
+    .map((r) => r.student);
+}
+
+/* ---------- vínculo aluno x pagador ---------- */
+
+/** Linhas de pagador que representam o próprio aluno (mesmo WhatsApp e mesmo nome ou e-mail). */
+export function ownPayers(s: Student, payers: Payer[]): Payer[] {
+  const key = phoneKey(s.whatsapp);
+  if (s.payerId || !key) return [];
+  return payers.filter((p) =>
+    phoneKey(p.whatsapp) === key &&
+    (normalizeName(p.name) === normalizeName(s.name) || (!!s.email && p.email.toLowerCase() === s.email.toLowerCase())));
+}
+
+/** Pagador sem dependentes e que não é nenhum aluno. */
+export const isOrphanPayer = (p: Payer, students: Student[]) =>
+  !students.some((s) => s.payerId === p.id || ownPayers(s, [p]).length > 0);
+
+/** O que acontece ao excluir um aluno: bloqueio (há dependentes pagos por ele) ou pagadores a remover junto. */
+export function planDeletion(studentId: string, students: Student[], payers: Payer[]): { blocked?: string; orphanPayerIds: string[] } {
+  const s = students.find((x) => x.id === studentId);
+  if (!s) return { orphanPayerIds: [] };
+  const rest = students.filter((x) => x.id !== studentId);
+  const key = s.payerId ? "" : phoneKey(s.whatsapp);
+  const blocking = key
+    ? payers.find((p) =>
+        phoneKey(p.whatsapp) === key && rest.some((x) => x.payerId === p.id) && !rest.some((x) => ownPayers(x, [p]).length > 0))
+    : undefined;
+  if (blocking)
+    return { blocked: `${s.name} é o pagador de outros alunos. Troque o pagador dos dependentes (ou exclua-os) antes de excluir.`, orphanPayerIds: [] };
+  const candidates = [...payers.filter((p) => p.id === s.payerId), ...ownPayers(s, payers)];
+  return { orphanPayerIds: [...new Set(candidates.filter((p) => isOrphanPayer(p, rest)).map((p) => p.id))] };
 }
 
 /* ---------- pagamentos ---------- */

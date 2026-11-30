@@ -6,7 +6,7 @@ import { flash } from "@/components/ui";
 import { repo } from "@/lib/repo";
 import { requireStudent } from "@/lib/session";
 import type { PrivacyKind } from "@/lib/types";
-import { cleanEmail, cleanName, cleanSocial, normalizePhone } from "@/lib/validators";
+import { cleanEmail, cleanName, normalizePhone } from "@/lib/validators";
 
 const txt = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
@@ -19,7 +19,6 @@ export async function updateMyData(fd: FormData) {
   if (!phone.complete) redirect(flash("/aluno/dados", "erro", "WhatsApp incompleto: use DDD + número."));
   await r.updateStudent(me.studentId, {
     whatsapp: phone.value, email,
-    instagram: cleanSocial(txt(fd, "instagram")), tiktok: cleanSocial(txt(fd, "tiktok")),
     emergencyName: cleanName(txt(fd, "emergencyName")), emergencyPhone: normalizePhone(txt(fd, "emergencyPhone")).value,
     health: txt(fd, "health") || "Nenhuma",
   });

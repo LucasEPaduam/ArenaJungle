@@ -86,8 +86,6 @@ export default async function AlunoDetalhe({ params, searchParams }: { params: P
               <div><dt className="label">Saúde / lesões</dt><dd>{s.health || "—"}</dd></div>
               <div><dt className="label">Emergência</dt><dd>{s.emergencyName || "—"} {s.emergencyPhone}</dd></div>
               <div><dt className="label">Objetivo / experiência</dt><dd>{s.goal || "—"} · {s.experience || "—"}</dd></div>
-              <div><dt className="label">Redes</dt><dd>{s.instagram || "—"} {s.tiktok}</dd></div>
-              {s.guardianName && <div><dt className="label">Responsável legal</dt><dd>{s.guardianName} ({s.guardianRelation}) {s.guardianPhone} · CPF {priv?.guardianCpf}</dd></div>}
               <div><dt className="label">Uso de imagem</dt><dd>{s.imageConsent === true ? "AUTORIZA" : s.imageConsent === false ? "NÃO AUTORIZA" : "—"}</dd></div>
             </dl>
           </div>

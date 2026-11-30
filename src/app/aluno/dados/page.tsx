@@ -24,8 +24,6 @@ export default async function Dados({ searchParams }: { searchParams: Promise<{ 
           {F("WhatsApp", "whatsapp", s.whatsapp, { inputMode: "tel", required: true })}
           {F("E-mail", "email", s.email, { type: "email", required: true })}
           {F("Endereço", "address", priv?.address ?? "")}
-          {F("Instagram", "instagram", s.instagram, { placeholder: "@usuario" })}
-          {F("TikTok", "tiktok", s.tiktok, { placeholder: "@usuario" })}
           {F("Contato de emergência (nome)", "emergencyName", s.emergencyName)}
           {F("Contato de emergência (telefone)", "emergencyPhone", s.emergencyPhone, { inputMode: "tel" })}
         </div>

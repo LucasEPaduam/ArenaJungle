@@ -1,7 +1,8 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_SETTINGS } from "../defaults";
-import type { Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Settings, Student, StudentPrivate } from "../types";
+import { planDeletion } from "../rules";
+import type { Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Settings, Student, StudentPrivate } from "../types";
 import type { Repo } from "./types";
 
 /**
@@ -24,6 +25,16 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data;
 }
 
+/** Busca por e-mail sem diferenciar maiúsculas e sem deixar `_`, `%` ou `*` funcionarem como curinga. */
+async function byEmail(table: "students" | "payers", email: string) {
+  const wanted = email.trim().toLowerCase();
+  if (!wanted) return [];
+  // `*` é apelido de `%` no PostgREST; vira `_` e a igualdade exata abaixo descarta o que sobrar
+  const pattern = wanted.replace(/[\\%_]/g, "\\$&").replace(/\*/g, "_");
+  const data = check(await db().from(table).select("*").ilike("email", pattern).limit(50)) as Record<string, unknown>[] | null;
+  return (data ?? []).filter((r) => String(r.email).toLowerCase() === wanted);
+}
+
 export const supabaseRepo: Repo = {
   mode: "supabase",
 
@@ -42,18 +53,48 @@ export const supabaseRepo: Repo = {
     return r ? fromRow<Student>(r) : null;
   },
   async findStudentByEmail(email) {
-    const r = check(await db().from("students").select("*").ilike("email", email).limit(1).maybeSingle());
+    const [r] = await byEmail("students", email);
     return r ? fromRow<Student>(r) : null;
   },
   async createStudent(s, priv) {
     const created = fromRow<Student>(check(await db().from("students").insert(toRow(s)).select().single())!);
-    if (priv) check(await db().from("student_private").insert(toRow({ ...priv, studentId: created.id })));
+    if (priv) {
+      const res = await db().from("student_private").insert(toRow({ ...priv, studentId: created.id }));
+      if (res.error) {
+        await db().from("students").delete().eq("id", created.id);
+        check(res);
+      }
+    }
     return created;
   },
   async updateStudent(id, patch) { check(await db().from("students").update(toRow(patch)).eq("id", id)); },
   async deleteStudent(id) {
+    const [students, payers] = await Promise.all([this.listStudents(), this.listPayers()]);
+    const plan = planDeletion(id, students, payers);
+    if (plan.blocked) throw new Error(plan.blocked);
     // student_private, payments, pedidos e registrations caem por ON DELETE CASCADE (migração 0003).
     check(await db().from("students").delete().eq("id", id));
+    for (const payerId of plan.orphanPayerIds) await this.deletePayer(payerId);
+  },
+
+  async listPayers() { return rows<Payer>(check(await db().from("payers").select("*").order("name"))); },
+  async findPayersByEmail(email) { return (await byEmail("payers", email)).map((r) => fromRow<Payer>(r)); },
+  async createPayer(p, priv) {
+    const created = fromRow<Payer>(check(await db().from("payers").insert(toRow(p)).select().single())!);
+    if (priv) {
+      const res = await db().from("payer_private").insert(toRow({ ...priv, payerId: created.id }));
+      if (res.error) {
+        await db().from("payers").delete().eq("id", created.id);
+        check(res);
+      }
+    }
+    return created;
+  },
+  async updatePayer(id, patch) { check(await db().from("payers").update(toRow(patch)).eq("id", id)); },
+  async deletePayer(id) { check(await db().from("payers").delete().eq("id", id)); }, // payer_private cai em cascata
+  async getPayerPrivate(payerId) {
+    const r = check(await db().from("payer_private").select("*").eq("payer_id", payerId).maybeSingle());
+    return r ? fromRow<PayerPrivate>(r) : null;
   },
 
   async getPrivate(id) {

@@ -45,6 +45,7 @@ export function RegistrationForm({ plans, preselect }: { plans: Plan[]; preselec
           <ul className="mt-1 list-disc pl-5">{state.errors.map((e) => <li key={e}>{e}</li>)}</ul>
         </div>
       )}
+      <input type="hidden" name="trains" value="eu" />
       {/* anti-robô */}
       <div className="absolute -left-[9999px]" aria-hidden><label>Site<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
 
@@ -66,8 +67,6 @@ export function RegistrationForm({ plans, preselect }: { plans: Plan[]; preselec
         </div>
         <Field label="Endereço completo" name="address" required defaultValue={v.address} placeholder="Rua, número, bairro, cidade" autoComplete="street-address" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Instagram (opcional)" name="instagram" defaultValue={v.instagram} placeholder="@usuario" />
-          <Field label="TikTok (opcional)" name="tiktok" defaultValue={v.tiktok} placeholder="@usuario" />
         </div>
       </fieldset>
 

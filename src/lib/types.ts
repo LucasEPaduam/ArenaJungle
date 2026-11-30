@@ -9,7 +9,8 @@ export const GOALS = [
   "Ganho de massa muscular",
   "Condicionamento físico",
   "Saúde e qualidade de vida",
-  "Performance / competição",
+  "Performance e competição",
+  "Reabilitação / retorno ao esporte",
   "Outro",
 ] as const;
 
@@ -17,7 +18,7 @@ export const EXPERIENCES = [
   "Nunca treinei",
   "Iniciante (menos de 6 meses)",
   "Intermediário (6 meses a 2 anos)",
-  "Avançado (mais de 2 anos)",
+  "Experiente (mais de 2 anos)",
 ] as const;
 
 /** Ids dos planos "especiais" tratados por regra (menor de idade / lesão). */
@@ -28,12 +29,15 @@ export interface Plan {
   id: string; // = nome do plano (ex.: "MENSAL 3X")
   frequency: string;
   cycleMonths: number;
+  /** meses de fidelidade (6 nos semestrais). > 0 exige ciência e leva o aviso do desconto às cobranças */
+  loyaltyMonths: number;
   monthlyValue: number;
   description: string;
   sortOrder: number;
 }
 
-export type MessageKey = "lembrete" | "vencimentoPix" | "vencimentoRecepcao" | "regularize" | "reativacao";
+/** "semestral" é o aviso acrescentado às cobranças de quem tem plano com fidelidade. */
+export type MessageKey = "lembrete" | "vencimentoPix" | "vencimentoRecepcao" | "regularize" | "reativacao" | "semestral";
 
 export interface Settings {
   enrollmentFee: number;
@@ -45,6 +49,8 @@ export interface Settings {
   correctionWindowDays: number;
   pixKey: string;
   pixQrUrl: string;
+  /** pagar um aluno aplica o pagamento aos demais do mesmo pagador que vencem junto */
+  familyPayment: boolean;
   messages: Record<MessageKey, string>;
 }
 
@@ -60,16 +66,15 @@ export interface Student {
   channel: Channel;
   notes: string;
   registeredAt: string | null; // ISO datetime do envio da ficha
-  instagram: string;
-  tiktok: string;
+  /** quem paga por este aluno; null = ele mesmo */
+  payerId: string | null;
+  /** quando a regra do desconto do plano semestral foi aceita (evidência) */
+  loyaltyAckAt: string | null;
   goal: string;
   experience: string;
   health: string; // dado sensível
   emergencyName: string;
   emergencyPhone: string;
-  guardianName: string;
-  guardianRelation: string;
-  guardianPhone: string;
   imageConsent: boolean | null;
 }
 
@@ -79,7 +84,23 @@ export interface StudentPrivate {
   cpf: string;
   birthDate: string | null;
   address: string;
-  guardianCpf: string;
+}
+
+/** Quem paga por um ou mais alunos. O WhatsApp é a chave de agrupamento da cobrança. */
+export interface Payer {
+  id: string;
+  name: string;
+  whatsapp: string;
+  email: string;
+  createdAt: string;
+}
+
+/** Dados sensíveis do pagador que NÃO treina. */
+export interface PayerPrivate {
+  payerId: string;
+  cpf: string;
+  birthDate: string | null;
+  address: string;
 }
 
 export interface Payment {

@@ -1,5 +1,5 @@
 import type {
-  AuditEntry, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
+  AuditEntry, Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
 } from "../types";
 
 /** Contrato de acesso a dados. Há duas implementações: memória (modo demo) e Supabase. */
@@ -13,11 +13,24 @@ export interface Repo {
 
   listStudents(): Promise<Student[]>;
   getStudent(id: string): Promise<Student | null>;
+  /** só pelo e-mail do próprio aluno (dependentes ficam com e-mail vazio); e-mail vazio não casa com ninguém */
   findStudentByEmail(email: string): Promise<Student | null>;
   createStudent(s: Omit<Student, "id">, priv?: Omit<StudentPrivate, "studentId">): Promise<Student>;
   updateStudent(id: string, patch: Partial<Omit<Student, "id">>): Promise<void>;
-  /** Exclusão definitiva dos dados do aluno (LGPD): remove aluno, dados sensíveis, pagamentos, pedidos e registros do cadastro. */
+  /**
+   * Exclusão definitiva dos dados do aluno (LGPD): remove aluno, dados sensíveis, pagamentos, pedidos e registros do
+   * cadastro, além do pagador que ficar órfão. Lança erro se o aluno ainda for o pagador de outros (ver planDeletion).
+   */
   deleteStudent(id: string): Promise<void>;
+
+  listPayers(): Promise<Payer[]>;
+  /** pode haver mais de um pagador com o mesmo e-mail (ex.: troca de telefone) */
+  findPayersByEmail(email: string): Promise<Payer[]>;
+  createPayer(p: Omit<Payer, "id" | "createdAt">, priv?: Omit<PayerPrivate, "payerId">): Promise<Payer>;
+  updatePayer(id: string, patch: Partial<Omit<Payer, "id" | "createdAt">>): Promise<void>;
+  /** só para pagador sem dependentes */
+  deletePayer(id: string): Promise<void>;
+  getPayerPrivate(payerId: string): Promise<PayerPrivate | null>;
 
   getPrivate(studentId: string): Promise<StudentPrivate | null>;
   savePrivate(p: StudentPrivate): Promise<void>;

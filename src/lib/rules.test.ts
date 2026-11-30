@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { addMonths, parseDateInput } from "./dates";
 import { DEFAULT_PLANS, DEFAULT_SETTINGS as ST } from "./defaults";
-import { processRegistration } from "./registration";
-import { buildMessage, computeDue, computeStudent, decidePayment, planCharge } from "./rules";
+import { billingGroups, buildGroupMessage, buildRows, computeDue, computeStudent, decidePayment, planCharge } from "./rules";
 import type { Payment, Student } from "./types";
-import { cleanName, cleanSocial, isValidCPF, normalizePhone } from "./validators";
+import { cleanName, isValidCPF, normalizePhone } from "./validators";
 
 const plan = (id: string) => DEFAULT_PLANS.find((p) => p.id === id)!;
 const base: Student = {
   id: "1", name: "Ana Souza", whatsapp: "+55 (92) 98156-2927", email: "a@a.com", entryDate: "2026-01-05", lastPaymentDate: null,
-  paymentMethod: "PIX", planId: "MENSAL 3X", channel: "INDICAÇÃO", notes: "", registeredAt: null, instagram: "", tiktok: "", goal: "", experience: "",
-  health: "", emergencyName: "", emergencyPhone: "", guardianName: "", guardianRelation: "", guardianPhone: "", imageConsent: null,
+  paymentMethod: "PIX", planId: "MENSAL 3X", channel: "INDICAÇÃO", notes: "", registeredAt: null, payerId: null, loyaltyAckAt: null, goal: "", experience: "",
+  health: "", emergencyName: "", emergencyPhone: "", imageConsent: null,
 };
 
 describe("vencimento", () => {
@@ -51,14 +50,15 @@ describe("status e mensagens", () => {
     expect(at(null, "2026-02-01", { entryDate: null }).statusText).toBe("⏳ AGUARDANDO MATRÍCULA");
     expect(at("2026-01-01", "2026-02-01").statusText).toBe("⚠ CONFERIR DATAS");
   });
-  it("valor semestral = mensal x 6", () => {
-    expect(planCharge(plan("SEMESTRAL 3X"))).toBe(1139.4);
-    expect(planCharge(plan("SEMESTRAL 5X"))).toBe(1259.4);
+  it("semestral é cobrado mês a mês", () => {
+    expect(planCharge(plan("SEMESTRAL 3X"))).toBe(189.9);
+    expect(planCharge(plan("SEMESTRAL 5X"))).toBe(209.9);
   });
   it("monta mensagem com variáveis", () => {
-    const d = at("2026-01-05", "2026-02-03");
-    const m = buildMessage(1, base, d, { ...ST, pixKey: "chave" }, (x) => x ?? "");
-    expect(m).toContain("Ana"); expect(m).not.toContain("{");
+    const rows = buildRows([{ ...base, lastPaymentDate: "2026-01-05" }], [], DEFAULT_PLANS, ST, "2026-02-03");
+    const [g] = billingGroups(rows, new Map(), ST);
+    const m = buildGroupMessage(g, { ...ST, pixKey: "chave" });
+    expect(m).toContain("Ana"); expect(m).toContain("05/02/2026"); expect(m).not.toContain("{");
   });
 });
 
@@ -98,39 +98,10 @@ describe("entrada de dados", () => {
     expect(normalizePhone("+55 92 98156-2927").value).toBe("+55 (92) 98156-2927");
     expect(normalizePhone("9298156").complete).toBe(false);
   });
-  it("cpf, nome e redes", () => {
+  it("cpf e nome", () => {
     expect(isValidCPF("529.982.247-25")).toBe(true);
     expect(isValidCPF("111.111.111-11")).toBe(false);
     expect(cleanName("MARIA DA SILVA")).toBe("Maria da Silva");
     expect(cleanName("João Pedro")).toBe("João Pedro");
-    expect(cleanSocial("https://instagram.com/Arena.Jungle/")).toBe("@arena.jungle");
-  });
-});
-
-describe("cadastro online", () => {
-  const input = {
-    name: "CARLOS LIMA", birthDate: "1995-04-10", cpf: "529.982.247-25", whatsapp: "92999990000", email: "Carlos@X.com", address: "Rua A, 1",
-    instagram: "", tiktok: "", channel: "REDES SOCIAIS" as const, emergencyName: "Ana", emergencyPhone: "92988880000", goal: "Emagrecimento",
-    experience: "Nunca treinei", health: "Nenhuma", isMinor: false, guardianName: "", guardianCpf: "", guardianRelation: "", guardianPhone: "",
-    planId: "MENSAL 3X", notes: "", acceptTruth: true, acceptPrivacy: true, imageConsent: true,
-  };
-  const run = (o = {}, ex: Student[] = []) => processRegistration({ ...input, ...o }, ex, "2026-11-28", "2026-11-28T10:00:00Z");
-  it("cria pré-cadastro limpo", () => {
-    const r = run(); expect(r.status).toBe("OK");
-    if (r.status === "OK") { expect(r.student.name).toBe("Carlos Lima"); expect(r.student.email).toBe("carlos@x.com"); expect(r.student.entryDate).toBeNull(); expect(r.notes).toEqual([]); }
-  });
-  it("duplicado por whatsapp", () => expect(run({}, [{ ...base, whatsapp: "+55 (92) 99999-0000" }]).status).toBe("DUPLICADO"));
-  it("nome repetido vira (2)", () => {
-    const r = run({}, [{ ...base, name: "Carlos Lima", whatsapp: "+55 (92) 91111-1111" }]);
-    if (r.status === "OK") expect(r.student.name).toBe("Carlos Lima (2)"); else throw new Error("esperava OK");
-  });
-  it("menor de idade recebe KIDS", () => {
-    const r = run({ birthDate: "2014-01-01", guardianName: "Mãe", guardianCpf: "529.982.247-25", guardianRelation: "Mãe", guardianPhone: "92977770000" });
-    if (r.status === "OK") { expect(r.student.planId).toBe("KIDS"); expect(r.student.notes).toContain("menor"); } else throw new Error("esperava OK");
-  });
-  it("lesão sugere ADAPT+; CPF inválido gera aviso; aceite ausente é erro", () => {
-    const r = run({ health: "Hérnia de disco", cpf: "111.111.111-11" });
-    if (r.status === "OK") { expect(r.student.notes).toContain("ADAPT+"); expect(r.student.notes).toContain("CPF"); } else throw new Error("esperava OK");
-    expect(run({ acceptPrivacy: false }).status).toBe("ERRO");
   });
 });

@@ -64,16 +64,8 @@ export const normalizeName = (s: string) =>
 
 export const cleanEmail = (s: string) => s.trim().toLowerCase();
 
-/** "@usuario" em minúsculas; aceita link do perfil. */
-export function cleanSocial(raw: string): string {
-  let s = raw.trim();
-  if (!s) return "";
-  s = s.replace(/^https?:\/\/(www\.)?(instagram|tiktok)\.com\//i, "").replace(/[/?#].*$/, "");
-  s = s.replace(/^@+/, "");
-  return s ? `@${s.toLowerCase()}` : "";
-}
-export const socialUrl = (kind: "instagram" | "tiktok", handle: string) =>
-  handle ? `https://${kind}.com/${kind === "tiktok" ? handle : handle.slice(1)}` : "";
+export const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function ageOn(birthISO: string, today: string): number {
   const [by, bm, bd] = birthISO.split("-").map(Number);
@@ -84,4 +76,6 @@ export function ageOn(birthISO: string, today: string): number {
 }
 
 export const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+/** Só o número, sem "R$" (ex.: 199,90): os textos das mensagens já escrevem "R$". */
+export const brNumber = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const daysBetween = diffDays;

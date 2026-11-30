@@ -115,7 +115,7 @@ export async function saveStudentAction(fd: FormData) {
   const { phoneComplete: _pc, ...patch } = f;
   void _pc;
   await r.updateStudent(id, { ...patch, entryDate: entry });
-  const priv = (await r.getPrivate(id)) ?? { studentId: id, cpf: "", birthDate: null, address: "", guardianCpf: "" };
+  const priv = (await r.getPrivate(id)) ?? { studentId: id, cpf: "", birthDate: null, address: "" };
   await r.savePrivate({ ...priv, cpf: txt(fd, "cpf") ? formatCPF(txt(fd, "cpf")) : "", address: txt(fd, "address"), birthDate: txt(fd, "birthDate") || null });
   await r.addAudit({ actor: admin.email, action: "aluno.editado", detail: id });
   revalidatePath("/admin", "layout");
@@ -137,8 +137,8 @@ export async function createStudentAction(fd: FormData) {
   const { phoneComplete: _pc, ...rest } = f;
   void _pc;
   const created = await r.createStudent(
-    { ...rest, entryDate: entry, lastPaymentDate: null, registeredAt: new Date().toISOString(), instagram: "", tiktok: "", goal: "", experience: "", health: "", emergencyName: "", emergencyPhone: "", guardianName: "", guardianRelation: "", guardianPhone: "", imageConsent: null },
-    { cpf: "", birthDate: null, address: "", guardianCpf: "" },
+    { ...rest, entryDate: entry, lastPaymentDate: null, registeredAt: new Date().toISOString(), payerId: null, loyaltyAckAt: null, goal: "", experience: "", health: "", emergencyName: "", emergencyPhone: "", imageConsent: null },
+    { cpf: "", birthDate: null, address: "" },
   );
   await r.addAudit({ actor: admin.email, action: "aluno.criado", detail: created.id });
   revalidatePath("/admin", "layout");
@@ -219,7 +219,7 @@ export async function savePlansAction(fd: FormData) {
   }));
   const newName = txt(fd, "new_id").toUpperCase();
   if (newName && !next.some((p) => p.id === newName)) {
-    next.push({ id: newName, frequency: txt(fd, "new_freq"), cycleMonths: Math.max(1, Math.round(num(fd, "new_cycle", 1))), monthlyValue: num(fd, "new_value", 0), description: txt(fd, "new_desc"), sortOrder: plans.length + 1 });
+    next.push({ id: newName, frequency: txt(fd, "new_freq"), cycleMonths: Math.max(1, Math.round(num(fd, "new_cycle", 1))), loyaltyMonths: 0, monthlyValue: num(fd, "new_value", 0), description: txt(fd, "new_desc"), sortOrder: plans.length + 1 });
   }
   await r.savePlans(next);
   await r.addAudit({ actor: admin.email, action: "planos.salvos", detail: next.map((p) => `${p.id}=${p.monthlyValue}`).join(", ") });

@@ -4,9 +4,9 @@
  */
 import { addDays, addMonths, monthLabel, todayISO } from "../dates";
 import { DEFAULT_PLANS, DEFAULT_SETTINGS } from "../defaults";
-import { planCharge } from "../rules";
+import { planCharge, planDeletion } from "../rules";
 import type {
-  AuditEntry, Channel, Payment, PaymentMethod, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
+  AuditEntry, Channel, Payer, PayerPrivate, Payment, PaymentMethod, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
 } from "../types";
 import type { Repo } from "./types";
 
@@ -17,6 +17,8 @@ interface Db {
   settings: Settings;
   students: Student[];
   priv: StudentPrivate[];
+  payers: Payer[];
+  payerPriv: PayerPrivate[];
   payments: Payment[];
   registrations: RegistrationLog[];
   planChanges: PlanChangeRequest[];
@@ -25,9 +27,10 @@ interface Db {
 }
 
 const blank = (): Omit<Student, "id" | "name" | "whatsapp" | "email" | "planId" | "channel"> => ({
-  entryDate: null, lastPaymentDate: null, paymentMethod: null, notes: "", registeredAt: null, instagram: "", tiktok: "", goal: "Condicionamento físico",
+  payerId: null, loyaltyAckAt: null,
+  entryDate: null, lastPaymentDate: null, paymentMethod: null, notes: "", registeredAt: null, goal: "Condicionamento físico",
   experience: "Iniciante (menos de 6 meses)", health: "Nenhuma", emergencyName: "Contato de Emergência", emergencyPhone: "+55 (92) 99000-0000",
-  guardianName: "", guardianRelation: "", guardianPhone: "", imageConsent: true,
+  imageConsent: true,
 });
 
 function seed(): Db {
@@ -35,7 +38,7 @@ function seed(): Db {
   const db: Db = {
     plans: structuredClone(DEFAULT_PLANS),
     settings: { ...structuredClone(DEFAULT_SETTINGS), pixKey: "pix@arenajungle.exemplo", pixQrUrl: "" },
-    students: [], priv: [], payments: [], registrations: [], planChanges: [], privacy: [], audit: [],
+    students: [], priv: [], payers: [], payerPriv: [], payments: [], registrations: [], planChanges: [], privacy: [], audit: [],
   };
   const planMap = new Map(db.plans.map((p) => [p.id, p]));
   let n = 0;
@@ -60,17 +63,17 @@ function seed(): Db {
       s.lastPaymentDate = date;
     }
     db.students.push(s);
-    db.priv.push({ studentId: id, cpf: CPFS[n % 3], birthDate: planId === "KIDS" ? "2015-06-12" : "1992-03-20", address: "Rua Exemplo, 100", guardianCpf: planId === "KIDS" ? CPFS[(n + 1) % 3] : "" });
+    db.priv.push({ studentId: id, cpf: CPFS[n % 3], birthDate: planId === "KIDS" ? "2015-06-12" : "1992-03-20", address: "Rua Exemplo, 100" });
     return s;
   };
 
-  add("Mariana Costa", "MENSAL 3X", 20, 5, "PIX", { instagram: "@mari.costa" }, "REDES SOCIAIS");
+  add("Mariana Costa", "MENSAL 3X", 20, 5, "PIX", {}, "REDES SOCIAIS");
   add("Rafael Souza", "MENSAL 5X", 2, 3, "PIX");
   add("Juliana Prado", "MENSAL 3X", 0, 2, "DINHEIRO", {}, "PANFLETO");
   add("Thiago Lima", "SEMESTRAL 3X", -1, 1, "CRÉDITO", {}, "VENDA DIRETA");
   add("Camila Rocha", "MENSAL 5X", -3, 4, "PIX", {}, "TRÁFEGO PAGO");
   add("Bruno Teixeira", "MENSAL 3X", -9, 6, "PIX");
-  add("Larissa Mendes", "KIDS", 9, 2, "PIX", { guardianName: "Paula Mendes", guardianRelation: "Mãe", guardianPhone: "+55 (92) 99123-4567" });
+  add("Larissa Mendes", "KIDS", 9, 2, "PIX");
   add("Eduardo Nunes", "ADAPT+", 14, 3, "TRANSFERÊNCIA", { health: "Cirurgia no joelho (2025)" });
   add("Fernanda Dias", "SEMESTRAL 5X", 27, 1, "PIX", {}, "INDICAÇÃO");
   add("Gustavo Braga", "MENSAL 3X", 25, 1, "PIX", {}, "REDES SOCIAIS");
@@ -80,11 +83,11 @@ function seed(): Db {
   const pre = (name: string, planId: string, notes: string, extra: Partial<Student> = {}) => {
     const id = uid();
     db.students.push({ ...blank(), id, name, whatsapp: phone(), email: `${name.split(" ")[0].toLowerCase()}@exemplo.com`, planId, channel: "REDES SOCIAIS", notes, registeredAt: new Date().toISOString(), ...extra });
-    db.priv.push({ studentId: id, cpf: CPFS[0], birthDate: "1998-01-15", address: "Av. Exemplo, 50", guardianCpf: "" });
+    db.priv.push({ studentId: id, cpf: CPFS[0], birthDate: "1998-01-15", address: "Av. Exemplo, 50" });
     db.registrations.push({ id: uid(), createdAt: new Date().toISOString(), status: "OK", studentId: id, name, whatsapp: db.students.at(-1)!.whatsapp, note: notes });
   };
   pre("Isabela Martins", "MENSAL 3X", "💡 Informou lesão/condição de saúde: avaliar plano ADAPT+.", { health: "Tendinite no ombro direito" });
-  pre("Davi Oliveira", "KIDS", "⚠ Menor de 18 anos: plano alterado para KIDS. Conferir.", { guardianName: "Roberto Oliveira", guardianRelation: "Pai", guardianPhone: "+55 (92) 99555-1212" });
+  pre("Davi Oliveira", "KIDS", "⚠ Menor de 18 anos: plano alterado para KIDS. Conferir.");
   db.registrations.push({ id: uid(), createdAt: new Date().toISOString(), status: "DUPLICADO", studentId: null, name: "Mariana Costa", whatsapp: db.students[0].whatsapp, note: "WhatsApp já cadastrado: nenhum aluno novo foi criado." });
 
   const lari = db.students.find((s) => s.name === "Larissa Mendes")!;
@@ -108,7 +111,7 @@ export const memoryRepo: Repo = {
 
   async listStudents() { return sortBy(db().students, (s) => s.registeredAt ?? ""); },
   async getStudent(id) { return db().students.find((s) => s.id === id) ?? null; },
-  async findStudentByEmail(email) { return db().students.find((s) => s.email.toLowerCase() === email.toLowerCase()) ?? null; },
+  async findStudentByEmail(email) { return (email && db().students.find((s) => s.email.toLowerCase() === email.toLowerCase())) || null; },
   async createStudent(s, priv) {
     const st = { ...s, id: uid() };
     db().students.push(st);
@@ -121,13 +124,36 @@ export const memoryRepo: Repo = {
   },
   async deleteStudent(id) {
     const d = db();
+    const plan = planDeletion(id, d.students, d.payers);
+    if (plan.blocked) throw new Error(plan.blocked);
     d.students = d.students.filter((s) => s.id !== id);
     d.priv = d.priv.filter((p) => p.studentId !== id);
     d.payments = d.payments.filter((p) => p.studentId !== id);
     d.planChanges = d.planChanges.filter((p) => p.studentId !== id);
     d.privacy = d.privacy.filter((p) => p.studentId !== id);
     d.registrations = d.registrations.filter((r) => r.studentId !== id);
+    for (const payerId of plan.orphanPayerIds) await memoryRepo.deletePayer(payerId);
   },
+
+  async listPayers() { return sortBy(db().payers, (p) => p.name); },
+  async findPayersByEmail(email) { return email ? db().payers.filter((p) => p.email.toLowerCase() === email.toLowerCase()) : []; },
+  async createPayer(p, priv) {
+    const payer: Payer = { ...p, id: uid(), createdAt: new Date().toISOString() };
+    db().payers.push(payer);
+    if (priv) db().payerPriv.push({ ...priv, payerId: payer.id });
+    return payer;
+  },
+  async updatePayer(id, patch) {
+    const p = db().payers.find((x) => x.id === id);
+    if (p) Object.assign(p, patch);
+  },
+  async deletePayer(id) {
+    const d = db();
+    if (d.students.some((s) => s.payerId === id)) throw new Error("Este pagador ainda tem dependentes.");
+    d.payers = d.payers.filter((p) => p.id !== id);
+    d.payerPriv = d.payerPriv.filter((p) => p.payerId !== id);
+  },
+  async getPayerPrivate(payerId) { return db().payerPriv.find((p) => p.payerId === payerId) ?? null; },
 
   async getPrivate(id) { return db().priv.find((p) => p.studentId === id) ?? null; },
   async savePrivate(p) {

@@ -37,7 +37,6 @@ export default async function MeuPlano({ searchParams }: { searchParams: Promise
     <>
       <PageTitle title={`Olá, ${s.name.split(" ")[0]}!`} sub="Acompanhe seu plano e pagamentos." />
       <Flash ok={sp.ok} erro={sp.erro} />
-      {s.guardianName && <p className="mb-5 rounded-md bg-surface-2 px-4 py-2.5 text-sm">Aluno menor de idade: o acesso e o consentimento de imagem ficam com o responsável legal, {s.guardianName}.</p>}
       {notice && <p role="status" className={`mb-5 rounded-md px-4 py-3 text-sm font-semibold ${st.kind === "overdue" ? "b-overdue" : "b-soon"}`}>{notice}</p>}
 
       <div className="grid gap-5 lg:grid-cols-2">
