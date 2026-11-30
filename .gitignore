@@ -4,3 +4,6 @@ node_modules
 .env
 next-env.d.ts
 *.tsbuildinfo
+
+# planilha de referência (pode conter dados de alunos)
+docs/planilhav6/
