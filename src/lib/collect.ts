@@ -33,9 +33,3 @@ export function collector(rows: Row[], payers: PayerMap, st: Settings) {
     return { kind: "send", label: "Cobrar", ...collectGroup(g, st) };
   };
 }
-
-/** @deprecated substituído por `collector` na fase 2 */
-export function collectFor(row: Row, st: Settings) {
-  const c = collector([row], new Map(), st)(row);
-  return c?.kind === "send" && c.href ? { ...c, href: c.href } : null;
-}

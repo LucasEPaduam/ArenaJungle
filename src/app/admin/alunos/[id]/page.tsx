@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { confirmEnrollmentAction, deleteStudentAction, deletePaymentAction, saveStudentAction } from "../../actions";
+import { PayerFields } from "@/components/PayerFields";
 import { PaymentForm } from "@/components/PaymentForm";
 import { Flash, PageTitle, StatusBadge } from "@/components/ui";
-import { collectFor } from "@/lib/collect";
+import { collector } from "@/lib/collect";
 import { formatBR } from "@/lib/dates";
-import { buildRows } from "@/lib/rules";
-import { loadBase } from "@/lib/services";
+import { billingPhone, firstName, ownPayers } from "@/lib/rules";
+import { loadAdminData } from "@/lib/services";
 import { CHANNELS, PAYMENT_METHODS } from "@/lib/types";
 import { brl } from "@/lib/validators";
 
@@ -15,12 +16,18 @@ export const metadata = { title: "Aluno" };
 export default async function AlunoDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { r, plans, settings, today } = await loadBase();
-  const s = await r.getStudent(id);
-  if (!s) notFound();
+  const { r, plans, settings, today, rows, students, payers, payersById } = await loadAdminData();
+  const row = rows.find((x) => x.student.id === id);
+  if (!row) notFound();
+  const s = row.student;
   const [priv, pays] = await Promise.all([r.getPrivate(id), r.listPayments(id)]);
-  const [row] = buildRows([s], pays, plans, settings, today);
-  const c = collectFor(row, settings);
+  const c = collector(rows, payersById, settings)(row);
+
+  const payer = s.payerId ? payersById.get(s.payerId) : undefined;
+  /** o pagador que também treina tem a própria ficha */
+  const payerStudent = payer ? students.find((x) => ownPayers(x, [payer]).length > 0) : undefined;
+  const own = ownPayers(s, payers);
+  const dependents = students.filter((x) => own.some((p) => p.id === x.payerId));
   const here = `/admin/alunos/${id}`;
 
   const F = (label: string, name: string, value: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -30,8 +37,8 @@ export default async function AlunoDetalhe({ params, searchParams }: { params: P
   return (
     <>
       <p className="mb-2 text-sm"><Link href="/admin" className="text-link underline">← Clientes</Link></p>
-      <PageTitle title={s.name} sub={`${s.whatsapp} · ${s.email || "sem e-mail"}`}
-        actions={c ? <a href={c.href} target="_blank" rel="noreferrer" className="btn btn-olive">{c.label} no WhatsApp</a> : undefined} />
+      <PageTitle title={s.name} sub={`${billingPhone(s, payersById) || "sem WhatsApp"} · ${s.email || "sem e-mail"}`}
+        actions={c?.kind === "send" && c.href ? <a href={c.href} target="_blank" rel="noreferrer" className="btn btn-olive">{c.label} no WhatsApp</a> : undefined} />
       <Flash ok={sp.ok} erro={sp.erro} />
 
       <div className="grid gap-3 sm:grid-cols-4">
@@ -40,6 +47,13 @@ export default async function AlunoDetalhe({ params, searchParams }: { params: P
         <div className="card p-4"><p className="label">Vencimento</p><p className="h-display text-2xl">{formatBR(row.d.due)}</p></div>
         <div className="card p-4"><p className="label">Situação</p><p className="h-display text-2xl">{row.d.situation}</p></div>
       </div>
+      {payer && (
+        <p className="mt-4 text-sm">Pago por {payerStudent ? <Link href={`/admin/alunos/${payerStudent.id}`} className="font-semibold text-link underline">{payer.name}</Link> : <strong>{payer.name}</strong>} · {payer.whatsapp}{payer.email && ` · ${payer.email}`}</p>
+      )}
+      {!!dependents.length && (
+        <p className="mt-4 text-sm">Dependentes: {dependents.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link href={`/admin/alunos/${x.id}`} className="font-semibold text-link underline">{x.name}</Link></span>)}</p>
+      )}
+      {c?.kind === "joined" && <p className="mt-2 text-sm text-muted">Cobrança <Link href={`/admin/alunos/${c.leader.id}`} className="underline">↗ junto com {firstName(c.leader.name)}</Link></p>}
       {s.notes && <p className="mt-4 rounded-md bg-surface-2 px-4 py-3 text-sm"><strong>Observações:</strong> {s.notes}</p>}
 
       {!s.entryDate ? (
@@ -68,13 +82,14 @@ export default async function AlunoDetalhe({ params, searchParams }: { params: P
           <input type="hidden" name="id" value={id} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {F("Nome completo", "name", s.name, { required: true })}
-            {F("WhatsApp", "whatsapp", s.whatsapp, { required: true, inputMode: "tel" })}
+            {F("WhatsApp do aluno", "whatsapp", s.whatsapp, { inputMode: "tel" })}
             {F("E-mail", "email", s.email, { type: "email" })}
             {F("Data de entrada", "entryDate", formatBR(s.entryDate) === "—" ? "" : formatBR(s.entryDate), { placeholder: "dd/mm/aaaa ou só o dia" })}
             <div><label className="label" htmlFor="planId">Plano</label><select id="planId" name="planId" className="input" defaultValue={s.planId}>{plans.map((p) => <option key={p.id}>{p.id}</option>)}</select></div>
             <div><label className="label" htmlFor="channel">Canal de venda</label><select id="channel" name="channel" className="input" defaultValue={s.channel}>{CHANNELS.map((p) => <option key={p}>{p}</option>)}</select></div>
             <div><label className="label" htmlFor="paymentMethod">Forma de pagamento</label><select id="paymentMethod" name="paymentMethod" className="input" defaultValue={s.paymentMethod ?? ""}><option value="">(em branco — usa Pix)</option>{PAYMENT_METHODS.map((p) => <option key={p}>{p}</option>)}</select></div>
           </div>
+          <PayerFields key={s.payerId ?? "self"} payers={payers.filter((p) => !own.some((o) => o.id === p.id))} current={s.payerId ?? ""} />
           <div className="rounded-lg border border-line p-4">
             <p className="eyebrow mb-3">Dados sensíveis · acesso restrito à equipe</p>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -86,6 +101,7 @@ export default async function AlunoDetalhe({ params, searchParams }: { params: P
               <div><dt className="label">Saúde / lesões</dt><dd>{s.health || "—"}</dd></div>
               <div><dt className="label">Emergência</dt><dd>{s.emergencyName || "—"} {s.emergencyPhone}</dd></div>
               <div><dt className="label">Objetivo / experiência</dt><dd>{s.goal || "—"} · {s.experience || "—"}</dd></div>
+              {s.loyaltyAckAt && <div><dt className="label">Ciência do semestral</dt><dd>{formatBR(s.loyaltyAckAt)}</dd></div>}
               <div><dt className="label">Uso de imagem</dt><dd>{s.imageConsent === true ? "AUTORIZA" : s.imageConsent === false ? "NÃO AUTORIZA" : "—"}</dd></div>
             </dl>
           </div>
@@ -115,7 +131,7 @@ export default async function AlunoDetalhe({ params, searchParams }: { params: P
         <summary className="cursor-pointer font-bold text-[var(--overdue)]">Excluir dados do aluno (LGPD)</summary>
         <form action={deleteStudentAction} className="mt-4 space-y-3">
           <input type="hidden" name="id" value={id} />
-          <p className="text-sm text-muted">Remove definitivamente aluno, dados sensíveis, pagamentos e pedidos. Não dá para desfazer. Digite o nome completo para confirmar.</p>
+          <p className="text-sm text-muted">Remove definitivamente aluno, dados sensíveis, pagamentos, pedidos e registros do cadastro. Não dá para desfazer. Digite o nome completo para confirmar.</p>
           <input name="confirm" className="input max-w-md" placeholder={s.name} autoComplete="off" />
           <button className="btn btn-danger">Excluir definitivamente</button>
         </form>
