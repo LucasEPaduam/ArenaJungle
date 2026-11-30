@@ -193,7 +193,8 @@ export function processRegistration(input: RegistrationInput, ctx: RegistrationC
       planId: plan.planId,
       channel: input.channel,
       notes: [index === 0 ? input.notes.trim() : "", ...notes].filter(Boolean).join(" | "),
-      registeredAt: nowISO,
+      // milissegundo por posição: mantém a ordem da ficha nas listas e mensagens
+      registeredAt: new Date(Date.parse(nowISO) + index).toISOString(),
       loyaltyAckAt: (planOf.get(plan.planId)?.loyaltyMonths ?? 0) > 0 && p.training.loyaltyAck ? nowISO : null,
       goal: self?.goal ?? "",
       experience: self?.experience ?? "",

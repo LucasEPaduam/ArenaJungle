@@ -67,18 +67,35 @@ function seed(): Db {
     return s;
   };
 
+  /** pagador de demonstração; `priv` só para quem não treina */
+  const payer = (name: string, whatsapp: string, email: string, priv = false) => {
+    const id = uid();
+    db.payers.push({ id, name, whatsapp, email, createdAt: new Date().toISOString() });
+    if (priv) db.payerPriv.push({ payerId: id, cpf: CPFS[0], birthDate: "1985-08-02", address: "Rua Exemplo, 200" });
+    return id;
+  };
+  /** dependente: sem contato próprio; a cobrança vai para o pagador */
+  const dep = (payerId: string): Partial<Student> => ({ payerId, whatsapp: "", email: "" });
+
   add("Mariana Costa", "MENSAL 3X", 20, 5, "PIX", {}, "REDES SOCIAIS");
   add("Rafael Souza", "MENSAL 5X", 2, 3, "PIX");
   add("Juliana Prado", "MENSAL 3X", 0, 2, "DINHEIRO", {}, "PANFLETO");
   add("Thiago Lima", "SEMESTRAL 3X", -1, 1, "CRÉDITO", {}, "VENDA DIRETA");
   add("Camila Rocha", "MENSAL 5X", -3, 4, "PIX", {}, "TRÁFEGO PAGO");
   add("Bruno Teixeira", "MENSAL 3X", -9, 6, "PIX");
-  add("Larissa Mendes", "KIDS", 9, 2, "PIX");
+  add("Larissa Mendes", "KIDS", 9, 2, "PIX", dep(payer("Paula Mendes", "+55 (92) 99123-4567", "paula@exemplo.com", true))); // pagadora que só paga
   add("Eduardo Nunes", "ADAPT+", 14, 3, "TRANSFERÊNCIA", { health: "Cirurgia no joelho (2025)" });
   add("Fernanda Dias", "SEMESTRAL 5X", 27, 1, "PIX", {}, "INDICAÇÃO");
   add("Gustavo Braga", "MENSAL 3X", 25, 1, "PIX", {}, "REDES SOCIAIS");
   add("Lucas Ferreira", "MENSAL 3X", 1, 8, "TRANSFERÊNCIA");
   add("Patrícia Gomes", "MENSAL 5X", -15, 3, "DÉBITO");
+
+  // família da planilha v6: Marta treina e paga por Enzo e Lia (vencidos há 2, 3 e 4 dias)
+  const FAMILY_PHONE = "+55 (92) 98111-0001";
+  const marta = payer("Marta Souza", FAMILY_PHONE, "marta@exemplo.com");
+  add("Marta Souza", "SEMESTRAL 3X", -2, 0, "PIX", { whatsapp: FAMILY_PHONE });
+  add("Enzo Souza", "KIDS", -3, 0, "PIX", { ...dep(marta), registeredAt: `${addDays(today, -7)}T14:00:00.000Z` });
+  add("Lia Souza", "KIDS", -4, 0, "PIX", { ...dep(marta), registeredAt: `${addDays(today, -7)}T14:00:01.000Z` });
 
   const pre = (name: string, planId: string, notes: string, extra: Partial<Student> = {}) => {
     const id = uid();
