@@ -52,7 +52,7 @@ export const supabaseRepo: Repo = {
   },
   async updateStudent(id, patch) { check(await db().from("students").update(toRow(patch)).eq("id", id)); },
   async deleteStudent(id) {
-    // student_private, payments e pedidos caem por ON DELETE CASCADE; registrations vira NULL.
+    // student_private, payments, pedidos e registrations caem por ON DELETE CASCADE (migração 0003).
     check(await db().from("students").delete().eq("id", id));
   },
 

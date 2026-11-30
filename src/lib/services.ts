@@ -39,6 +39,6 @@ export async function recordPayment(studentId: string, date: string, method: Pay
   else await r.updatePayment(decision.id, decision.patch);
   await r.updateStudent(studentId, { paymentMethod: method });
   await syncLastPayment(studentId);
-  await r.addAudit({ actor, action: decision.action === "insert" ? "pagamento.registrado" : "pagamento.corrigido", detail: `${s.name} · ${date} · ${method}` });
+  await r.addAudit({ actor, action: decision.action === "insert" ? "pagamento.registrado" : "pagamento.corrigido", detail: `${studentId} · ${date} · ${method}` });
   return decision.action;
 }

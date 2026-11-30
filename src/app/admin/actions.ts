@@ -117,7 +117,7 @@ export async function saveStudentAction(fd: FormData) {
   await r.updateStudent(id, { ...patch, entryDate: entry });
   const priv = (await r.getPrivate(id)) ?? { studentId: id, cpf: "", birthDate: null, address: "", guardianCpf: "" };
   await r.savePrivate({ ...priv, cpf: txt(fd, "cpf") ? formatCPF(txt(fd, "cpf")) : "", address: txt(fd, "address"), birthDate: txt(fd, "birthDate") || null });
-  await r.addAudit({ actor: admin.email, action: "aluno.editado", detail: f.name });
+  await r.addAudit({ actor: admin.email, action: "aluno.editado", detail: id });
   revalidatePath("/admin", "layout");
   redirect(flash(to, "ok", "Aluno atualizado."));
 }
@@ -140,7 +140,7 @@ export async function createStudentAction(fd: FormData) {
     { ...rest, entryDate: entry, lastPaymentDate: null, registeredAt: new Date().toISOString(), instagram: "", tiktok: "", goal: "", experience: "", health: "", emergencyName: "", emergencyPhone: "", guardianName: "", guardianRelation: "", guardianPhone: "", imageConsent: null },
     { cpf: "", birthDate: null, address: "", guardianCpf: "" },
   );
-  await r.addAudit({ actor: admin.email, action: "aluno.criado", detail: created.name });
+  await r.addAudit({ actor: admin.email, action: "aluno.criado", detail: created.id });
   revalidatePath("/admin", "layout");
   redirect(flash(`/admin/alunos/${created.id}`, "ok", "Aluno cadastrado."));
 }
@@ -154,7 +154,7 @@ export async function deleteStudentAction(fd: FormData) {
   if (!s) redirect("/admin");
   if (txt(fd, "confirm").toLowerCase() !== s.name.toLowerCase()) redirect(flash(`/admin/alunos/${id}`, "erro", "Digite o nome completo do aluno para confirmar a exclusão."));
   await r.deleteStudent(id);
-  await r.addAudit({ actor: admin.email, action: "aluno.excluido_lgpd", detail: `${s.name} (${id})` });
+  await r.addAudit({ actor: admin.email, action: "aluno.excluido_lgpd", detail: id });
   revalidatePath("/admin", "layout");
   redirect(flash("/admin", "ok", "Dados do aluno excluídos definitivamente."));
 }

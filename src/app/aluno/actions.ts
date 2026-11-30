@@ -25,7 +25,7 @@ export async function updateMyData(fd: FormData) {
   });
   const priv = await r.getPrivate(me.studentId);
   if (priv) await r.savePrivate({ ...priv, address: txt(fd, "address") });
-  await r.addAudit({ actor: `aluno:${me.email}`, action: "aluno.dados_atualizados", detail: me.name });
+  await r.addAudit({ actor: `aluno:${me.studentId}`, action: "aluno.dados_atualizados", detail: me.studentId });
   revalidatePath("/aluno", "layout");
   redirect(flash("/aluno/dados", "ok", "Dados atualizados."));
 }
@@ -47,7 +47,7 @@ export async function setImageConsent(fd: FormData) {
   const me = await requireStudent();
   const value = txt(fd, "consent") === "autorizo";
   await repo().updateStudent(me.studentId, { imageConsent: value });
-  await repo().addAudit({ actor: `aluno:${me.email}`, action: "aluno.consentimento_imagem", detail: `${me.name}: ${value ? "autoriza" : "não autoriza"}` });
+  await repo().addAudit({ actor: `aluno:${me.studentId}`, action: "aluno.consentimento_imagem", detail: `${me.studentId}: ${value ? "autoriza" : "não autoriza"}` });
   redirect(flash("/aluno/privacidade", "ok", value ? "Uso de imagem autorizado." : "Consentimento de imagem retirado."));
 }
 

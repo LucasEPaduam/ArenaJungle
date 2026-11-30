@@ -126,7 +126,7 @@ export const memoryRepo: Repo = {
     d.payments = d.payments.filter((p) => p.studentId !== id);
     d.planChanges = d.planChanges.filter((p) => p.studentId !== id);
     d.privacy = d.privacy.filter((p) => p.studentId !== id);
-    d.registrations = d.registrations.map((r) => (r.studentId === id ? { ...r, studentId: null } : r));
+    d.registrations = d.registrations.filter((r) => r.studentId !== id);
   },
 
   async getPrivate(id) { return db().priv.find((p) => p.studentId === id) ?? null; },

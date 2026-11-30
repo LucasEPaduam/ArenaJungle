@@ -16,7 +16,7 @@ export interface Repo {
   findStudentByEmail(email: string): Promise<Student | null>;
   createStudent(s: Omit<Student, "id">, priv?: Omit<StudentPrivate, "studentId">): Promise<Student>;
   updateStudent(id: string, patch: Partial<Omit<Student, "id">>): Promise<void>;
-  /** Exclusão definitiva dos dados do aluno (LGPD): remove aluno, dados sensíveis, pagamentos e pedidos. */
+  /** Exclusão definitiva dos dados do aluno (LGPD): remove aluno, dados sensíveis, pagamentos, pedidos e registros do cadastro. */
   deleteStudent(id: string): Promise<void>;
 
   getPrivate(studentId: string): Promise<StudentPrivate | null>;
