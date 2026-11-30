@@ -14,7 +14,7 @@ export default function Privacidade() {
         <h1 className="h-display text-5xl">Política de privacidade</h1>
         <p>A {SITE.legalName} (CNPJ {SITE.cnpj}) trata seus dados pessoais conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
         <h2 className="h-display text-2xl">Quais dados coletamos</h2>
-        <p>Nome, CPF, data de nascimento, endereço, WhatsApp, e-mail, redes sociais, contato de emergência, objetivo e experiência de treino, e <strong>informações de saúde</strong> (dado pessoal sensível). Para menores de 18 anos, também os dados do responsável legal.</p>
+        <p>Nome, CPF, data de nascimento, endereço, WhatsApp, e-mail, contato de emergência, objetivo e experiência de treino, e <strong>informações de saúde</strong> (dado pessoal sensível). Quando alguém paga por dependentes, guardamos os dados dessa pessoa (o pagador) e, de cada dependente, nome, data de nascimento, CPF e informações de saúde. Quem paga tem acesso, na área do aluno, aos dados dos dependentes que paga.</p>
         <h2 className="h-display text-2xl">Para que usamos</h2>
         <p>Gerir sua matrícula e mensalidades, entrar em contato sobre pagamentos, garantir a segurança e a adequação dos treinos à sua condição de saúde e atender obrigações legais. O uso de imagem é opcional e pode ser retirado a qualquer momento.</p>
         <h2 className="h-display text-2xl">Quem acessa</h2>

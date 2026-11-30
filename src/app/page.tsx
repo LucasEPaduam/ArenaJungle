@@ -122,6 +122,7 @@ export default async function Home() {
                   <span className="text-sm text-muted">/mês</span>
                 </p>
                 {p.cycleMonths > 1 && <p className="mt-1 text-xs text-muted">Cobrado a cada {p.cycleMonths} meses: {brl(p.monthlyValue * p.cycleMonths)}</p>}
+                {p.loyaltyMonths > 0 && <p className="mt-1 text-xs text-muted">Desconto de fidelidade de {p.loyaltyMonths} meses · cobrado mês a mês</p>}
                 <p className="mt-4 flex-1 text-sm">{p.description}</p>
                 <Link href={`/cadastro?plano=${encodeURIComponent(p.id)}`} className="btn btn-primary mt-6">Quero este plano</Link>
               </article>

@@ -29,6 +29,12 @@ export const WA = (text: string = SITE.trialMessage) => `https://wa.me/${SITE.wh
  */
 export const MAP_EMBED_URL = `https://www.google.com/maps?q=${encodeURIComponent(SITE.mapsCoords)}&z=17&hl=pt-BR&output=embed`;
 
+/** MODELO do aviso do plano semestral, exibido no cadastro. Revisar com advogado(a) antes de usar. */
+export const SEMESTRAL_NOTICE =
+  "O plano semestral tem desconto em relação ao plano mensal, e a cobrança continua sendo mês a mês. " +
+  "Se você deixar de pagar ou desistir antes de completar os 6 meses, será necessário ressarcir o desconto recebido " +
+  "e pagar proporcionalmente o tempo utilizado pelo valor cheio. Dúvidas? Fale com a equipe pelo WhatsApp.";
+
 export const BENEFITS = [
   "Fortalecimento corporal", "Força e potência", "Redução de gordura", "Condicionamento cardiorrespiratório",
   "Menos estresse", "Mais energia e disposição", "Treino com acompanhamento", "Comunidade que puxa você pra frente",
@@ -62,7 +68,7 @@ export const TESTIMONIALS = [
 export const FAQ = [
   { q: "Preciso ter experiência para começar?", a: "Não. Todo treino tem escala para o seu nível, e o coach acompanha a sua evolução desde a primeira aula." },
   { q: "Tenho uma lesão. Posso treinar?", a: "Pode. O plano Adapt+ foi criado para quem tem dificuldade ou lesão. Conte tudo na ficha de matrícula para montarmos o melhor caminho." },
-  { q: "Menores de idade podem treinar?", a: "Sim, na turma Kids (terça e quinta). O cadastro é feito com os dados do responsável legal." },
+  { q: "Menores de idade podem treinar?", a: "Sim, na turma Kids (terça e quinta). O responsável preenche a ficha e cadastra o menor como dependente." },
   { q: "Como funciona o pagamento?", a: "Por Pix, dinheiro, crédito ou débito na recepção. O vencimento é sempre no mesmo dia do mês em que você entrou, e você acompanha tudo na sua área do aluno." },
   { q: "O que é a taxa de matrícula?", a: "Uma taxa única cobrada apenas no primeiro pagamento." },
 ];
