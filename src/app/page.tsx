@@ -122,7 +122,13 @@ export default async function Home() {
           <div className="grid gap-5 md:grid-cols-3">
             {MODALITIES.map((m) => (
               <article key={m.title} className="card overflow-hidden">
-                <div className="photo-ph relative grid h-44 place-items-center"><Logo mark className="h-20 opacity-80" /><span className="absolute bottom-2 right-3 text-[10px] uppercase tracking-widest text-[#f6f0e0]/70">[foto]</span></div>
+                {m.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={m.image} alt={`Treino de ${m.title} na Arena Jungle`} width={800} height={800} loading="lazy" decoding="async"
+                    className="block h-44 w-full object-cover object-[50%_40%]" />
+                ) : (
+                  <div className="photo-ph relative grid h-44 place-items-center"><Logo mark className="h-20 opacity-80" /><span className="absolute bottom-2 right-3 text-[10px] uppercase tracking-widest text-[#f6f0e0]/70">[foto]</span></div>
+                )}
                 <div className="p-5">
                   <h3 className="h-display text-3xl">{m.title}</h3>
                   <p className="mt-2 text-sm text-muted">{m.text}</p>

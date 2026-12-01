@@ -36,14 +36,15 @@ export const SEMESTRAL_NOTICE =
   "e pagar proporcionalmente o tempo utilizado pelo valor cheio. Dúvidas? Fale com a equipe pelo WhatsApp.";
 
 export const BENEFITS = [
-  "Crosstraining", "Treino adaptado", "Comunidade que puxa você", "Ambiente acolhedor",
+  "Cross training", "Treino adaptado", "Comunidade que puxa você", "Ambiente acolhedor",
   "Evolução individual", "+ Energia e disposição",
 ];
 
-export const MODALITIES = [
-  { title: "Crostraining", tags: ["Funcional", "Força", "Condicionamento"], text: "Treinamento dinâmico que combina força, resistência e condicionamento,  respeitando o nível e a evolução de cada pessoa. 3x ou 5x por semana .", plan: "MENSAL 3X" },
-  { title: "Kids", tags: ["De 04 à 10 anos", "Ter e Qui"], text: "Atividades que estimulam a coordenação, a força e as habilidades motoras, respeitando cada fase da infância.", plan: "KIDS" },
-  { title: "Adapt+", tags: ["Lesão", "Retorno ao treino", "Seg e Qua"], text: "Treinamento com atenção mais individualizada e adaptações específicas respeitando as necessidades, limitações e particularidades de cada pessoa.", plan: "ADAPT+" },
+/** `image`: foto do cartão (arquivo em public/); sem ela, o cartão mostra o espaço reservado "[foto]". */
+export const MODALITIES: { title: string; tags: string[]; text: string; plan: string; image?: string }[] = [
+  { title: "Cross training", tags: ["Funcional", "Força", "Condicionamento"], text: "Treinamento dinâmico que combina força, resistência e condicionamento,  respeitando o nível e a evolução de cada pessoa. 3x ou 5x por semana.", plan: "MENSAL 3X", image: "/modalidades/Bloco-Cross.webp" },
+  { title: "Kids", tags: ["De 4 à 10 anos", "Ter e Qui"], text: "Atividades que estimulam a coordenação, a força e as habilidades motoras, respeitando cada fase da infância.", plan: "KIDS", image: "/modalidades/Bloco-kids.webp" },
+  { title: "Adapt+", tags: ["Lesão", "Retorno ao treino", "Seg e Qua"], text: "Treinamento com atenção mais individualizada e adaptações específicas respeitando as necessidades, limitações e particularidades de cada pessoa.", plan: "ADAPT+", image: "/modalidades/Bloco-adapt.webp" },
 ];
 
 /** Código de cada célula da grade: 0 sem aula · 1 Cross Training · 2 Cross Kids · 3 Adapt+ · 4 Jungle Aulão */
@@ -79,13 +80,13 @@ export const TESTIMONIALS = [
 export const FAQ = [
   { q: "Preciso ter experiência para começar?", a: "Não. Todo treino tem escala para o seu nível, e o coach acompanha a sua evolução desde a primeira aula." },
   { q: "Tenho uma lesão. Posso treinar?", a: "Pode. O plano Adapt+ foi criado para quem tem dificuldade ou lesão. Conte tudo na ficha de matrícula para montarmos o melhor caminho." },
-  { q: "Menores de idade podem treinar?", a: "Sim, na turma Kids (terça e quinta). O responsável preenche a ficha e cadastra o menor como dependente." },
-  { q: "Como funciona o pagamento?", a: "Por Pix, dinheiro, crédito ou débito na recepção. O vencimento é sempre no mesmo dia do mês em que você entrou, e você acompanha tudo na sua área do aluno." },
-  { q: "O que é a taxa de matrícula?", a: "Uma taxa única cobrada apenas no primeiro pagamento." },
+  { q: "Menores de idade podem treinar?", a: "Sim, de 4 à 10 anos, na turma Kids (terça e quinta). De 11 à 17 anos podem treinar na turma de adultos (Cross training ou Adapt+). O responsável preenche a ficha e cadastra o menor como dependente." },
+  { q: "Como funciona o pagamento?", a: "Por Pix, dinheiro, crédito ou débito na recepção ou via link de pagamento. O vencimento é sempre no mesmo dia do mês em que você entrou, e você acompanha tudo na sua área do aluno." },
+  { q: "O que é a taxa de matrícula?", a: "Uma taxa única por aluno cobrada apenas no primeiro pagamento." },
 ];
 
 export const NUMBERS = [
-  { value: "[0]", label: "[PREENCHER: vidas impactadas]" },
-  { value: "[0]", label: "[PREENCHER: anos de experiência]" },
-  { value: "[0]", label: "[PREENCHER: alunos ativos]" },
+  { value: "[10]", label: "habilidades físicas treinadas ao mesmo tempo: força, resistência, flexibilidade, potência, velocidade, agilidade, equilíbrio, coordenação, precisão e fôlego" },
+  { value: "[49]", label: "aulas por semana: sempre tem um horário esperando por você" },
+  { value: "[Hoje]", label: "é o melhor dia para começar. Faça uma aula experimental para sentir a energia da Arena e decidir mudar de vida!" },
 ];
