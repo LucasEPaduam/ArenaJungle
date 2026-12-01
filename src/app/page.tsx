@@ -22,6 +22,8 @@ function Section({ id, eyebrow, title, children, alt = false }: { id?: string; e
 
 /** Seção "Comunidade" (galeria de fotos). Deixe false enquanto não houver fotos reais. */
 const SHOW_COMMUNITY = false;
+/** Seção "Depoimentos". Deixe false até a Arena ter alunos e depoimentos autorizados por escrito. */
+const SHOW_TESTIMONIALS = false;
 
 const PERIOD_ICON ={ Manhã: "☀️", Tarde: "🌤️", Noite: "🌙" };
 
@@ -112,7 +114,7 @@ export default async function Home() {
         <Section eyebrow="Para todo mundo" title={<>Não existem <span className="text-olive-strong dark:text-brand">restrições</span></>}>
           <div className="grid gap-4 sm:grid-cols-3">
             {NUMBERS.map((n, i) => (
-              <div key={i} className="card p-6">
+              <div key={i} className="card card-hover p-6">
                 <p className="h-display text-6xl text-olive-strong dark:text-brand">{n.value}</p>
                 <p className="mt-2 text-sm text-muted">{n.label}</p>
               </div>
@@ -124,7 +126,7 @@ export default async function Home() {
         <Section id="modalidades" alt eyebrow="Modalidades" title="Existe um treino que combina com você">
           <div className="grid gap-5 md:grid-cols-3">
             {MODALITIES.map((m) => (
-              <article key={m.title} className="card overflow-hidden">
+              <article key={m.title} className="card card-hover overflow-hidden">
                 {m.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={m.image} alt={`Treino de ${m.title} na Arena Jungle`} width={800} height={800} loading="lazy" decoding="async"
@@ -150,7 +152,7 @@ export default async function Home() {
               ["02", "Confirme na recepção", "A equipe confirma sua matrícula e a data de entrada. O pagamento pode ser Pix, dinheiro, crédito ou débito."],
               ["03", "Acompanhe na sua área", "Veja plano, vencimento, histórico e chave Pix. Atualize seus dados quando quiser."],
             ].map(([n, t, d]) => (
-              <li key={n} className="card p-6">
+              <li key={n} className="card card-hover p-6">
                 <span className="font-stencil text-5xl text-brand">{n}</span>
                 <h3 className="h-display mt-3 text-2xl">{t}</h3>
                 <p className="mt-2 text-sm text-muted">{d}</p>
@@ -163,7 +165,7 @@ export default async function Home() {
         <Section id="planos" alt eyebrow="Planos" title="Planos que cabem no seu bolso">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {plans.map((p) => (
-              <article key={p.id} className="card flex flex-col p-6">
+              <article key={p.id} className="card card-hover flex flex-col p-6">
                 <h3 className="h-display text-3xl">{p.id}</h3>
                 <p className="text-sm text-muted">{p.frequency}</p>
                 <p className="mt-5 flex items-baseline gap-1">
@@ -227,17 +229,19 @@ export default async function Home() {
           </Section>
         )}
 
-        {/* DEPOIMENTOS (fundo alterna com a seção anterior; sem Comunidade, passa a usar o fundo alternativo) */}
-        <Section alt={!SHOW_COMMUNITY} eyebrow="Quem treina" title="O que dizem os alunos">
-          <div className="grid gap-5 md:grid-cols-3">
-            {TESTIMONIALS.map((t, i) => (
-              <figure key={i} className="card p-6">
-                <blockquote className="text-sm">{t.text}</blockquote>
-                <figcaption className="mt-4 text-xs font-bold uppercase tracking-widest text-muted">{t.name}</figcaption>
-              </figure>
-            ))}
-          </div>
-        </Section>
+        {/* DEPOIMENTOS: oculta até haver alunos e depoimentos autorizados (troque SHOW_TESTIMONIALS para true) */}
+        {SHOW_TESTIMONIALS && (
+          <Section alt={!SHOW_COMMUNITY} eyebrow="Quem treina" title="O que dizem os alunos">
+            <div className="grid gap-5 md:grid-cols-3">
+              {TESTIMONIALS.map((t, i) => (
+                <figure key={i} className="card p-6">
+                  <blockquote className="text-sm">{t.text}</blockquote>
+                  <figcaption className="mt-4 text-xs font-bold uppercase tracking-widest text-muted">{t.name}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </Section>
+        )}
 
         {/* ÁREA DO ALUNO */}
         <section className="bg-olive py-16 text-[#f6f0e0]">

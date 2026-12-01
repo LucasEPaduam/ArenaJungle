@@ -99,6 +99,15 @@ body {
   .btn-sm { @apply px-3 py-1.5 text-xs; }
 
   .card { @apply rounded-xl border border-line bg-surface; }
+  /* Cartões da página inicial: destaque verde ao passar o mouse (só em dispositivos com mouse) */
+  .card-hover { --hover-green: #7bd648; transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
+  @media (hover: hover) {
+    .card-hover:hover {
+      border-color: var(--hover-green); transform: translateY(-4px);
+      box-shadow: 0 0 0 1px var(--hover-green), 0 10px 28px -8px color-mix(in srgb, var(--hover-green) 55%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .card-hover { transition: none; } .card-hover:hover { transform: none; } }
   .input { @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-base text-fg placeholder:text-muted/70 sm:text-sm; }
   .input:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: transparent; }
   .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-muted; }
