@@ -16,7 +16,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur">
       {/* desktop: colunas laterais iguais (1fr) mantêm a navegação no centro da tela */}
       <div className="wrap flex h-20 items-center gap-3 sm:gap-4 lg:grid lg:h-28 lg:grid-cols-[1fr_auto_1fr]">
-        <Link href="/" aria-label="Arena Jungle — início" className="flex shrink-0 items-center lg:justify-self-start">
+        <Link href="/" aria-label="Arena Jungle — início" data-splash-logo className="flex shrink-0 items-center lg:justify-self-start">
           <Logo className="h-16 lg:h-24" />
         </Link>
         <nav className="hidden items-center gap-6 lg:flex xl:gap-10" aria-label="Principal">

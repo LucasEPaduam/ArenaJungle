@@ -138,3 +138,33 @@ body {
   background:
     linear-gradient(160deg, color-mix(in srgb, var(--olive) 70%, #000) 0%, color-mix(in srgb, var(--olive) 35%, var(--surface-2)) 100%);
 }
+
+/* Abertura da página inicial (components/Splash.tsx). Sempre preta nos dois temas:
+   os recortes dos olhos foram feitos sobre preto puro. */
+.splash { display: none; position: fixed; inset: 0; z-index: 100; overflow: hidden; touch-action: none; }
+html[data-splash] .splash { display: block; }
+html[data-splash] { overflow: hidden; }
+html[data-splash="on"] [data-splash-logo] { visibility: hidden; }
+.splash-bg { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.splash-eye { position: absolute; mix-blend-mode: screen; }
+.splash-lid { display: block; width: 100%; height: 100%; max-width: none; clip-path: inset(50% 0 50% 0); }
+.splash-fog {
+  position: absolute; left: -30vmax; top: -15vmax; width: 90vmax; height: 60vmax;
+  background: radial-gradient(closest-side, var(--sand), transparent);
+  opacity: 0.045; filter: blur(40px); animation: splash-fog 6s ease-in-out infinite alternate;
+}
+.splash-fog-b {
+  left: auto; top: auto; right: -35vmax; bottom: -20vmax;
+  background: radial-gradient(closest-side, var(--olive), transparent);
+  opacity: 0.06; animation-duration: 8s; animation-direction: alternate-reverse;
+}
+@keyframes splash-fog { to { transform: translate(12vmax, 5vmax) scale(1.12); } }
+.splash-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 50%, rgb(0 0 0 / 0.75) 100%); }
+.splash-logo { position: absolute; inset: 0; margin: auto; width: min(62vw, 62vh, 26rem); height: auto; opacity: 0; }
+.splash-skip {
+  position: absolute; left: 0; right: 0; margin-inline: auto; width: max-content;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 1.25rem); min-height: 44px; padding-inline: 2rem;
+  border: 1px solid rgb(255 255 255 / 0.22); color: rgb(255 255 255 / 0.55); background: rgb(0 0 0 / 0.35);
+}
+.splash-skip:hover, .splash-skip:focus-visible { color: #fff; border-color: rgb(255 255 255 / 0.45); }
+@media (prefers-reduced-motion: reduce) { .splash-fog { animation: none; } }

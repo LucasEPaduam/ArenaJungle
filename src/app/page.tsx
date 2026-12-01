@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA } from "@/config/site";
 import { Logo } from "@/components/Logo";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { Splash } from "@/components/Splash";
 import { loadBase } from "@/lib/services";
 import { brl } from "@/lib/validators";
 
@@ -25,6 +26,7 @@ export default async function Home() {
 
   return (
     <>
+      <Splash />
       <SiteHeader />
       <main id="top">
         {/* HERO */}
