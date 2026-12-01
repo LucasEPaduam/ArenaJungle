@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA } from "@/config/site";
+import { BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA, type SlotCode } from "@/config/site";
 import { Logo } from "@/components/Logo";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { Splash } from "@/components/Splash";
@@ -17,6 +17,44 @@ function Section({ id, eyebrow, title, children, alt = false }: { id?: string; e
         <div className="mt-10">{children}</div>
       </div>
     </section>
+  );
+}
+
+const PERIOD_ICON = { Manhã: "☀️", Tarde: "🌤️", Noite: "🌙" };
+
+/** Conteúdo de uma célula da grade. Em duas linhas, o leitor de tela recebe o nome inteiro. */
+function GradeClass({ code }: { code: SlotCode }) {
+  if (code === 1)
+    return (
+      <>
+        <span className="sr-only">Cross Training</span>
+        <span aria-hidden="true">
+          <span className="grade-line">Cross</span>
+          <span className="grade-line grade-gold">Training</span>
+        </span>
+      </>
+    );
+  if (code === 2) return <span className="grade-mark">Cross Kids</span>;
+  if (code === 3) return <span className="grade-mark">Adapt<span className="grade-plus">+</span></span>;
+  if (code === 4)
+    return (
+      <>
+        <span className="sr-only">Jungle Aulão</span>
+        <span aria-hidden="true" className="grade-event">
+          <span className="grade-bolt">⚡</span>
+          <span>
+            <span className="grade-line">Jungle</span>
+            <span className="grade-line">Aulão</span>
+          </span>
+          <span className="grade-bolt">⚡</span>
+        </span>
+      </>
+    );
+  return (
+    <>
+      <span aria-hidden="true" className="grade-empty">–</span>
+      <span className="sr-only">Sem aula</span>
+    </>
   );
 }
 
@@ -135,20 +173,33 @@ export default async function Home() {
 
         {/* HORÁRIOS */}
         <Section id="horarios" eyebrow="Horários" title="Escolha o seu horário">
-          <div className="card overflow-x-auto">
-            <table className="tbl min-w-[560px]">
-              <thead><tr><th>Horário</th>{SCHEDULE.days.map((d) => <th key={d} className="text-center">{d}</th>)}</tr></thead>
-              <tbody>
-                {SCHEDULE.slots.map((s) => (
-                  <tr key={s.time}>
-                    <td className="h-display text-xl">{s.time}</td>
-                    {s.days.map((v, i) => (
-                      <td key={i} className="text-center">{v === 1 ? <span className="badge b-ok">Treino</span> : v === 2 ? <span className="badge b-today">Kids</span> : <span className="text-muted/40">—</span>}</td>
-                    ))}
+          {/* data-theme="dark": o cartão usa as cores escuras nos dois temas */}
+          <div className="grade" data-theme="dark">
+            <div className="grade-scroll">
+              <table className="grade-table" aria-label="Grade de horários">
+                <thead>
+                  <tr>
+                    <th scope="col" className="grade-head grade-time"><span aria-hidden="true">🕒 </span>Horário</th>
+                    {SCHEDULE.days.map((d) => <th key={d} scope="col" className="grade-head">{d}</th>)}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {SCHEDULE.slots.map((s) => (
+                    <tr key={s.time}>
+                      <th scope="row" className="grade-time">
+                        {s.period && (
+                          <span className="grade-period"><span aria-hidden="true">{PERIOD_ICON[s.period]} </span>{s.period}</span>
+                        )}
+                        <span className="grade-hour">{s.time}</span>
+                      </th>
+                      {s.days.map((v, i) => (
+                        <td key={i} className="grade-cell"><GradeClass code={v} /></td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
           <p className="mt-3 text-xs text-muted">{SCHEDULE.note}</p>
         </Section>

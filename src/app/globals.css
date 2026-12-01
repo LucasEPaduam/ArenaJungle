@@ -139,6 +139,48 @@ body {
     linear-gradient(160deg, color-mix(in srgb, var(--olive) 70%, #000) 0%, color-mix(in srgb, var(--olive) 35%, var(--surface-2)) 100%);
 }
 
+/* Grade de horários da página inicial (cartão sempre escuro) */
+.grade { --grade-green: #7bd648; @apply overflow-hidden rounded-xl border border-line; background: var(--bg); }
+.grade-scroll { overflow-x: auto; }
+.grade-table {
+  width: 100%; min-width: 640px; table-layout: fixed; border-collapse: separate; border-spacing: 6px;
+  font-family: var(--font-display); font-weight: 800; line-height: 1.05; text-align: center; text-transform: uppercase; color: white;
+}
+.grade-table th, .grade-table td { height: 4.25rem; padding: 0.35rem 0.2rem; border: 1px solid; border-radius: 8px; vertical-align: middle; }
+.grade-table .grade-head {
+  height: 3.5rem; font-size: clamp(0.95rem, 0.7rem + 0.9vw, 1.35rem); border-color: var(--olive-strong);
+  background: linear-gradient(180deg, var(--olive), color-mix(in srgb, var(--olive) 68%, black));
+}
+.grade-table .grade-time {
+  position: sticky; left: 6px; z-index: 2; width: 17%; border-color: var(--olive);
+  /* sombra opaca: esconde as colunas que rolam por trás, inclusive nos vãos */
+  box-shadow: 0 0 0 6px var(--bg), -14px 0 0 6px var(--bg);
+  background:
+    linear-gradient(115deg, transparent 0 22px, color-mix(in srgb, white 20%, transparent) 22px 29px, transparent 29px),
+    linear-gradient(180deg, color-mix(in srgb, var(--olive) 62%, black), color-mix(in srgb, var(--olive) 38%, black));
+}
+.grade-table .grade-head.grade-time { height: 3.5rem; border-color: var(--olive-strong); }
+.grade-period { display: block; font-size: clamp(0.75rem, 0.6rem + 0.5vw, 1rem); color: var(--brand); }
+.grade-hour { display: block; font-size: clamp(1.2rem, 0.9rem + 1.2vw, 1.6rem); }
+.grade-table .grade-cell {
+  position: relative; background: var(--surface); font-size: clamp(0.9rem, 0.7rem + 0.7vw, 1.2rem);
+  border-color: color-mix(in srgb, var(--inactive) 28%, transparent);
+}
+.grade-line { display: block; }
+.grade-gold, .grade-event { color: var(--brand); }
+.grade-mark { position: relative; display: inline-block; padding-bottom: 0.4rem; }
+.grade-mark::after {
+  content: ""; position: absolute; left: -0.15rem; right: -0.15rem; bottom: 0; height: 2px;
+  border-radius: 999px; background: var(--grade-green); transform: rotate(-1.5deg);
+}
+.grade-plus { margin-left: 0.15em; color: var(--grade-green); font-size: 1.25em; line-height: 0; }
+.grade-event { display: flex; align-items: center; justify-content: center; gap: 0.2rem; }
+.grade-bolt { font-size: 0.65em; }
+.grade-empty { color: var(--muted); opacity: 0.45; }
+@media (hover: hover) and (min-width: 1024px) {
+  .grade-table .grade-cell:hover { border-color: color-mix(in srgb, white 38%, transparent); }
+}
+
 /* Abertura da página inicial (components/Splash.tsx). Sempre preta nos dois temas:
    os recortes dos olhos foram feitos sobre preto puro. */
 .splash { display: none; position: fixed; inset: 0; z-index: 100; overflow: hidden; touch-action: none; }

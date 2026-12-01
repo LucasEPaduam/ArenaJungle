@@ -46,16 +46,27 @@ export const MODALITIES = [
   { title: "Adapt+", tags: ["Lesão", "Retorno ao treino", "Seg e Qua"], text: "Para quem tem dificuldade ou lesão: treino adaptado, seguro e progressivo.", plan: "ADAPT+" },
 ];
 
-export const SCHEDULE = {
-  note: "[PREENCHER: grade real de horários]",
+/** Código de cada célula da grade: 0 sem aula · 1 Cross Training · 2 Cross Kids · 3 Adapt+ · 4 Jungle Aulão */
+export type SlotCode = 0 | 1 | 2 | 3 | 4;
+
+export const SCHEDULE: {
+  note: string;
+  days: string[];
+  slots: { time: string; period?: "Manhã" | "Tarde" | "Noite"; days: SlotCode[] }[];
+} = {
+  note: "Horários sujeitos a alteração. Confirme com a recepção.",
   days: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
   slots: [
-    { time: "06:00", days: [1, 1, 1, 1, 1, 0] },
-    { time: "07:00", days: [1, 1, 1, 1, 1, 1] },
-    { time: "12:00", days: [1, 0, 1, 0, 1, 0] },
-    { time: "17:30", days: [0, 2, 0, 2, 0, 0] }, // 2 = Kids
-    { time: "18:30", days: [1, 1, 1, 1, 1, 0] },
-    { time: "19:30", days: [1, 1, 1, 1, 1, 0] },
+    { time: "06:15", period: "Manhã", days: [1, 1, 1, 1, 1, 0] },
+    { time: "07:15", days: [1, 1, 1, 1, 1, 0] },
+    { time: "08:15", days: [1, 1, 1, 1, 1, 0] },
+    { time: "09:15", days: [3, 2, 3, 2, 0, 4] },
+    { time: "15:00", period: "Tarde", days: [3, 2, 3, 2, 0, 0] },
+    { time: "16:00", days: [1, 1, 1, 1, 1, 0] },
+    { time: "17:00", days: [1, 1, 1, 1, 1, 0] },
+    { time: "18:00", period: "Noite", days: [1, 1, 1, 1, 1, 0] },
+    { time: "19:00", days: [1, 1, 1, 1, 1, 0] },
+    { time: "20:00", days: [1, 1, 1, 1, 1, 0] },
   ],
 };
 
