@@ -36,14 +36,14 @@ export const SEMESTRAL_NOTICE =
   "e pagar proporcionalmente o tempo utilizado pelo valor cheio. Dúvidas? Fale com a equipe pelo WhatsApp.";
 
 export const BENEFITS = [
-  "Fortalecimento corporal", "Força e potência", "Redução de gordura", "Condicionamento cardiorrespiratório",
-  "Menos estresse", "Mais energia e disposição", "Treino com acompanhamento", "Comunidade que puxa você pra frente",
+  "Crosstraining", "Treino adaptado", "Comunidade que puxa você", "Ambiente acolhedor",
+  "Evolução individual", "+ Energia e disposição",
 ];
 
 export const MODALITIES = [
-  { title: "Treino em grupo", tags: ["Funcional", "Força", "Condicionamento"], text: "Aulas conduzidas por coaches, com escala para cada nível. 3x ou 5x por semana.", plan: "MENSAL 3X" },
-  { title: "Kids", tags: ["Menores de 18", "Ter e Qui"], text: "Movimento, coordenação e diversão em turma própria, com acompanhamento de perto.", plan: "KIDS" },
-  { title: "Adapt+", tags: ["Lesão", "Retorno ao treino", "Seg e Qua"], text: "Para quem tem dificuldade ou lesão: treino adaptado, seguro e progressivo.", plan: "ADAPT+" },
+  { title: "Crostraining", tags: ["Funcional", "Força", "Condicionamento"], text: "Treinamento dinâmico que combina força, resistência e condicionamento,  respeitando o nível e a evolução de cada pessoa. 3x ou 5x por semana .", plan: "MENSAL 3X" },
+  { title: "Kids", tags: ["De 04 à 10 anos", "Ter e Qui"], text: "Atividades que estimulam a coordenação, a força e as habilidades motoras, respeitando cada fase da infância.", plan: "KIDS" },
+  { title: "Adapt+", tags: ["Lesão", "Retorno ao treino", "Seg e Qua"], text: "Treinamento com atenção mais individualizada e adaptações específicas respeitando as necessidades, limitações e particularidades de cada pessoa.", plan: "ADAPT+" },
 ];
 
 /** Código de cada célula da grade: 0 sem aula · 1 Cross Training · 2 Cross Kids · 3 Adapt+ · 4 Jungle Aulão */

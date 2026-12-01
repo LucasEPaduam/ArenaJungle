@@ -72,12 +72,12 @@ export default async function Home() {
           <div className="hazard absolute inset-x-0 bottom-0 h-3" aria-hidden />
           <div className="wrap grid items-center gap-10 py-14 sm:py-24 lg:grid-cols-[1.2fr_1fr]">
             <div>
-              <p className="eyebrow">O mesmo esforço, outro nível</p>
+              <p className="eyebrow">Força individual, energia coletiva</p>
               <h1 className="h-display mt-3 text-5xl min-[400px]:text-6xl sm:text-8xl">
                 Treino.<br />Foco.<br /><span className="font-stencil text-brand">Evolução.</span>
               </h1>
               <p className="mt-6 max-w-xl text-lg text-muted">
-                Treino em grupo com coaches que acompanham você de perto, turma Kids e o plano Adapt+ para quem tem lesão. Matricule-se online em cerca de 3 minutos.
+                Treine em comunidade com acompanhamento de perto, turma Kids e modalidades que se encaixam com você. Matricule-se online em cerca de 3 minutos.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href={WA()} className="btn btn-primary">Aula experimental</a>
