@@ -207,7 +207,7 @@ export default async function Home() {
         {/* COMUNIDADE */}
         <Section alt eyebrow="Mais que comunidade" title="Treine por resultado. Apaixone-se pelos amigos.">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {["Treino em grupo", "Competições", "Kids", "Pós-treino", "Coaches", "Eventos", "Adapt+", "Resultados"].map((t, i) => (
+            {["Treino em grupo", "Competições", "Kids", "Pós-treino", "Coaches", "Eventos", "Adapt+", "Resultados"].map((t) => (
               <div key={t} className={`photo-ph relative grid place-items-end overflow-hidden rounded-xl p-3 aspect-square`}>
                 <Logo mark className="absolute inset-0 m-auto h-16 opacity-25" />
                 <span className="relative text-xs font-bold uppercase tracking-widest text-[#f6f0e0]">{t} · [foto]</span>
