@@ -7,3 +7,8 @@ next-env.d.ts
 
 # planilha de referência (pode conter dados de alunos)
 docs/planilhav6/
+
+# arquivos de apoio (não vão para o GitHub)
+AGENTS.md
+docs/referencia*
+docs/splash-capturas/
