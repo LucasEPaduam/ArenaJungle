@@ -40,10 +40,11 @@ export function SiteFooter() {
     <footer className="border-t border-line bg-surface">
       <div className="wrap grid grid-cols-2 gap-x-4 gap-y-8 py-12 md:grid-cols-3 md:gap-10">
         <div className="col-span-2 text-center md:col-span-1 md:text-left">
-          <Logo className="h-24" />
+          {/* o logo é display:block, então o text-center não o alcança: o flex centraliza só no celular */}
+          <div className="flex justify-center md:justify-start"><Logo className="h-24" /></div>
           <p className="mx-auto mt-3 max-w-xs text-sm text-muted md:mx-0">{SITE.tagline}</p>
         </div>
-        <div className="min-w-0 break-words text-xs [overflow-wrap:anywhere] md:text-sm md:[overflow-wrap:normal]">
+        <div className="min-w-0 break-words text-center text-xs [overflow-wrap:anywhere] md:text-left md:text-sm md:[overflow-wrap:normal]">
           <p className="eyebrow mb-3">Contato</p>
           <ul className="space-y-1.5 text-muted">
             <li>{SITE.address}</li>
@@ -52,7 +53,7 @@ export function SiteFooter() {
             <li><a className="hover:text-fg" href={SITE.instagram}>Instagram {SITE.instagramHandle}</a></li>
           </ul>
         </div>
-        <div className="min-w-0 break-words text-xs [overflow-wrap:anywhere] md:text-sm md:[overflow-wrap:normal]">
+        <div className="min-w-0 break-words text-center text-xs [overflow-wrap:anywhere] md:text-left md:text-sm md:[overflow-wrap:normal]">
           <p className="eyebrow mb-3">Acesso</p>
           <ul className="space-y-1.5 text-muted">
             <li><Link className="hover:text-fg" href="/cadastro">Matrícula online</Link></li>
