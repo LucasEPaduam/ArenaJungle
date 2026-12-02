@@ -48,9 +48,9 @@ export function SiteFooter() {
           <p className="eyebrow mb-3">Contato</p>
           <ul className="space-y-1.5 text-muted">
             <li>{SITE.address}</li>
-            <li><a className="hover:text-fg" href={WA("Olá! Gostaria de mais informações.")}>WhatsApp: {SITE.whatsappLabel}</a></li>
+            <li><a className="hover:text-fg" href={WA("Olá! Gostaria de mais informações.")} target="_blank" rel="noopener noreferrer">WhatsApp: {SITE.whatsappLabel}</a></li>
             <li>{SITE.email}</li>
-            <li><a className="hover:text-fg" href={SITE.instagram}>Instagram {SITE.instagramHandle}</a></li>
+            <li><a className="hover:text-fg" href={SITE.instagram} target="_blank" rel="noopener noreferrer">Instagram {SITE.instagramHandle}</a></li>
           </ul>
         </div>
         <div className="min-w-0 break-words text-center text-xs [overflow-wrap:anywhere] md:text-left md:text-sm md:[overflow-wrap:normal]">

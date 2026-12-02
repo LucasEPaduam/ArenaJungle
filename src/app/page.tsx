@@ -98,7 +98,7 @@ export default async function Home() {
                 Treine em comunidade com acompanhamento de perto, turma Kids e modalidades que se encaixam com você. Matricule-se online em cerca de 3 minutos.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <a href={WA()} className="btn btn-primary">Aula experimental</a>
+                <a href={WA()} target="_blank" rel="noopener noreferrer" className="btn btn-primary">Aula experimental</a>
                 <Link href="/cadastro" className="btn btn-ghost">Matricule-se online</Link>
               </div>
             </div>
@@ -294,7 +294,7 @@ export default async function Home() {
             <p className="mx-auto mt-4 max-w-md text-muted">Faça sua matrícula online ou fale com a gente agora mesmo.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link href="/cadastro" className="btn btn-primary">Matricule-se</Link>
-              <a href={WA()} className="btn btn-ghost">Falar no WhatsApp</a>
+              <a href={WA()} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">Falar no WhatsApp</a>
             </div>
             <div className="card mx-auto mt-10 max-w-3xl overflow-hidden">
               <iframe src={MAP_EMBED_URL} title={`Mapa: ${SITE.name} — ${SITE.address}`} className="block h-72 w-full border-0 sm:h-96"
