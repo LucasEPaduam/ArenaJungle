@@ -38,12 +38,12 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-surface">
-      <div className="wrap grid gap-10 py-12 md:grid-cols-3">
-        <div>
+      <div className="wrap grid grid-cols-2 gap-x-4 gap-y-8 py-12 md:grid-cols-3 md:gap-10">
+        <div className="col-span-2 text-center md:col-span-1 md:text-left">
           <Logo className="h-24" />
-          <p className="mt-3 max-w-xs text-sm text-muted">{SITE.tagline}</p>
+          <p className="mx-auto mt-3 max-w-xs text-sm text-muted md:mx-0">{SITE.tagline}</p>
         </div>
-        <div className="text-sm">
+        <div className="min-w-0 break-words text-xs [overflow-wrap:anywhere] md:text-sm md:[overflow-wrap:normal]">
           <p className="eyebrow mb-3">Contato</p>
           <ul className="space-y-1.5 text-muted">
             <li>{SITE.address}</li>
@@ -52,7 +52,7 @@ export function SiteFooter() {
             <li><a className="hover:text-fg" href={SITE.instagram}>Instagram {SITE.instagramHandle}</a></li>
           </ul>
         </div>
-        <div className="text-sm">
+        <div className="min-w-0 break-words text-xs [overflow-wrap:anywhere] md:text-sm md:[overflow-wrap:normal]">
           <p className="eyebrow mb-3">Acesso</p>
           <ul className="space-y-1.5 text-muted">
             <li><Link className="hover:text-fg" href="/cadastro">Matrícula online</Link></li>
@@ -62,7 +62,11 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-line py-4 text-center text-xs text-muted">
-        © {new Date().getFullYear()} {SITE.legalName} · CNPJ {SITE.cnpj}
+        <p>© {new Date().getFullYear()} {SITE.legalName} · CNPJ {SITE.cnpj}</p>
+        <p className="mt-1">
+          Desenvolvido por{" "}
+          <a href="https://github.com/LucasEPaduam" target="_blank" rel="noopener noreferrer" className="hover:underline">Lucas Paduam</a>
+        </p>
       </div>
     </footer>
   );
