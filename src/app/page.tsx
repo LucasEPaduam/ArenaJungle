@@ -1,3 +1,4 @@
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA, type SlotCode } from "@/config/site";
 import { Logo } from "@/components/Logo";
@@ -66,6 +67,11 @@ function GradeClass({ code }: { code: SlotCode }) {
 export default async function Home() {
   const { plans, settings } = await loadBase();
   const marquee = [...BENEFITS, ...BENEFITS];
+  // Imagem de fundo do hero: versão larga no desktop e recorte centralizado (960 px) no celular.
+  // Os arquivos já estão otimizados em public/hero, então não passam pelo otimizador do Next.
+  const heroImage = { alt: "", fill: true, priority: true, unoptimized: true, sizes: "100vw" } as const;
+  const { props: heroWide } = getImageProps({ ...heroImage, src: "/hero/hero-box-1920.webp" });
+  const { props: heroNarrow } = getImageProps({ ...heroImage, src: "/hero/hero-box-960.webp" });
 
   return (
     <>
@@ -74,8 +80,15 @@ export default async function Home() {
       <main id="top">
         {/* HERO */}
         <section className="relative overflow-hidden border-b border-line">
+          {/* imagem decorativa atrás de tudo (absolute: não empurra o layout) */}
+          <picture aria-hidden>
+            <source media="(min-width: 768px)" srcSet={heroWide.src} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...heroNarrow} alt="" className="absolute inset-0 size-full object-cover object-[55%_50%] md:object-center" />
+          </picture>
+          <div className="hero-veil absolute inset-0" aria-hidden />
           <div className="hazard absolute inset-x-0 bottom-0 h-3" aria-hidden />
-          <div className="wrap grid items-center gap-10 py-14 sm:py-24 lg:grid-cols-[1.2fr_1fr]">
+          <div className="wrap relative grid items-center gap-10 py-14 sm:py-24 lg:grid-cols-[1.2fr_1fr]">
             <div>
               <p className="eyebrow">Força individual, energia coletiva</p>
               <h1 className="h-display mt-3 text-5xl min-[400px]:text-6xl sm:text-8xl">
@@ -90,10 +103,10 @@ export default async function Home() {
               </div>
             </div>
             <div className="mx-auto w-full max-w-md">
-              <div className="relative grid aspect-square place-items-center overflow-hidden rounded-xl border border-line bg-[#0a0b08] p-6">
-                {/* sempre sobre fundo escuro: a versão escura do logo mantém o contraste nos dois temas */}
+              {/* sem fundo e sem borda: o logo (com transparência) fica direto sobre a imagem do hero */}
+              <div className="relative grid aspect-square place-items-center p-6">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brand/logo-dark.png" alt="Arena Jungle — Treino, Foco, Evolução" className="max-h-full w-auto" />
+                <img src="/hero/logo-arena.webp" alt="Arena Jungle — Treino, Foco, Evolução" width={900} height={776} className="h-auto w-full" />
               </div>
             </div>
           </div>

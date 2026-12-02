@@ -190,6 +190,21 @@ body {
   .grade-table .grade-cell:hover { border-color: color-mix(in srgb, white 38%, transparent); }
 }
 
+/* Sobreposição da imagem de fundo do hero (page.tsx): mantém o texto legível sem trocar as cores do site.
+   Tema claro: cor de fundo do tema a 85%. Tema escuro: escuro e uniforme no celular; no desktop,
+   degradê mais forte à esquerda (onde fica o texto) e mais leve à direita. */
+.hero-veil { background: color-mix(in srgb, var(--bg) 85%, transparent); }
+[data-theme="dark"] .hero-veil { background: color-mix(in srgb, var(--bg) 80%, transparent); }
+@media (min-width: 1024px) {
+  [data-theme="dark"] .hero-veil {
+    background: linear-gradient(90deg,
+      color-mix(in srgb, var(--bg) 88%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 80%, transparent) 40%,
+      color-mix(in srgb, var(--bg) 45%, transparent) 62%,
+      transparent 100%);
+  }
+}
+
 /* Abertura da página inicial (components/Splash.tsx). Sempre preta nos dois temas:
    os recortes dos olhos foram feitos sobre preto puro. */
 .splash { display: none; position: fixed; inset: 0; z-index: 100; overflow: hidden; touch-action: none; }
