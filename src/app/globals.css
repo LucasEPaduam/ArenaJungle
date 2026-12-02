@@ -136,7 +136,7 @@ body {
 
 /* Marquee de benefícios */
 @keyframes marquee { to { transform: translateX(-50%); } }
-.marquee { animation: marquee 38s linear infinite; }
+.marquee { animation: marquee 20s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } html { scroll-behavior: auto; } }
 
 /* Textura militar discreta */
