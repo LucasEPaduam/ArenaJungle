@@ -2,6 +2,8 @@
  * Repositório em memória para o MODO DEMO (sem Supabase configurado).
  * Os dados são fictícios, gerados em relação a "hoje", e somem ao reiniciar o servidor.
  */
+import { atomicCheck, classesOn, occupiesSeat, usedBetween, usedInWeek, type Reservation } from "../booking";
+import { appNow } from "../clock";
 import { addDays, addMonths, monthLabel, todayISO } from "../dates";
 import { DEFAULT_PLANS, DEFAULT_SETTINGS } from "../defaults";
 import { planCharge, planDeletion } from "../rules";
@@ -24,6 +26,7 @@ interface Db {
   planChanges: PlanChangeRequest[];
   privacy: PrivacyRequest[];
   audit: AuditEntry[];
+  reservations: Reservation[];
 }
 
 const blank = (): Omit<Student, "id" | "name" | "whatsapp" | "email" | "planId" | "channel"> => ({
@@ -34,11 +37,11 @@ const blank = (): Omit<Student, "id" | "name" | "whatsapp" | "email" | "planId" 
 });
 
 function seed(): Db {
-  const today = todayISO();
+  const today = todayISO(appNow());
   const db: Db = {
     plans: structuredClone(DEFAULT_PLANS),
     settings: { ...structuredClone(DEFAULT_SETTINGS), pixKey: "pix@arenajungle.exemplo", pixQrUrl: "" },
-    students: [], priv: [], payers: [], payerPriv: [], payments: [], registrations: [], planChanges: [], privacy: [], audit: [],
+    students: [], priv: [], payers: [], payerPriv: [], payments: [], registrations: [], planChanges: [], privacy: [], audit: [], reservations: [],
   };
   const planMap = new Map(db.plans.map((p) => [p.id, p]));
   let n = 0;
@@ -89,6 +92,9 @@ function seed(): Db {
   add("Gustavo Braga", "MENSAL 3X", 25, 1, "PIX", {}, "REDES SOCIAIS");
   add("Lucas Ferreira", "MENSAL 3X", 1, 8, "TRANSFERÊNCIA");
   add("Patrícia Gomes", "MENSAL 5X", -15, 3, "DÉBITO");
+  // check-in: limite da tolerância de atraso (5 dias libera, 6 bloqueia); sem ciclos pagos, o vencimento é a própria entrada
+  add("Aline Nogueira", "MENSAL 3X", -5, 0, "PIX");
+  add("Diego Ramos", "MENSAL 3X", -6, 0, "PIX");
 
   // família da planilha v6: Marta treina e paga por Enzo e Lia (vencidos há 2, 3 e 4 dias)
   const FAMILY_PHONE = "+55 (92) 98111-0001";
@@ -110,7 +116,46 @@ function seed(): Db {
   const lari = db.students.find((s) => s.name === "Larissa Mendes")!;
   db.planChanges.push({ id: uid(), studentId: db.students[7].id, requestedPlanId: "MENSAL 3X", reason: "Já me recuperei da cirurgia e posso voltar ao treino normal.", status: "PENDENTE", createdAt: new Date().toISOString() });
   db.privacy.push({ id: uid(), studentId: lari.id, kind: "ACESSO", message: "Gostaria de uma cópia dos dados da minha filha.", status: "PENDENTE", createdAt: new Date().toISOString() });
+  seedReservations(db, today);
   return db;
+}
+
+/**
+ * Check-ins de exemplo para testar sem Supabase:
+ * - hoje: as duas últimas aulas de Cross Training, uma CHEIA e outra com 7 de 12
+ * - amanhã: a 1ª aula cheia e a 2ª com 7 de 12 (sábado só tem o aulão: fica com vagas)
+ * - uma falta da Mariana no último dia anterior com Cross Training, para testar o abono
+ * Visitantes nunca aparecem para alunos.
+ */
+function seedReservations(db: Db, today: string) {
+  const stamp = new Date().toISOString();
+  type Cls = { time: string; modality: string };
+  const put = (date: string, cls: Cls, who: { studentId?: string; guest?: string }, status: Reservation["status"] = "reservado") =>
+    db.reservations.push({
+      id: uid(), studentId: who.studentId ?? null, guestName: who.guest ?? null, classDate: date, classTime: cls.time, modality: cls.modality,
+      status, origin: "admin", createdAt: stamp, updatedAt: stamp,
+    });
+  const guests = (date: string, cls: Cls | undefined, n: number) => {
+    if (cls) for (let i = 1; i <= n; i++) put(date, cls, { guest: `Visitante demo ${i}` });
+  };
+  const cross = (date: string) => classesOn(date).filter((c) => c.modality === "Cross Training");
+
+  // hoje (sábado só tem o aulão: fica com vagas; domingo não tem aula)
+  const todays = cross(today);
+  if (todays.length) {
+    guests(today, todays.at(-2), 12);
+    guests(today, todays.at(-1), 7);
+  } else guests(today, classesOn(today)[0], 7);
+
+  const tomorrow = addDays(today, 1);
+  const [first, second] = classesOn(tomorrow);
+  guests(tomorrow, first, second ? 12 : 7);
+  guests(tomorrow, second, 7);
+
+  let past = addDays(today, -1);
+  while (!cross(past).length) past = addDays(past, -1);
+  const mariana = db.students.find((s) => s.name === "Mariana Costa")!;
+  put(past, cross(past)[0], { studentId: mariana.id }, "faltou");
 }
 
 const g = globalThis as unknown as { __arenaDb?: Db };
@@ -149,6 +194,7 @@ export const memoryRepo: Repo = {
     d.planChanges = d.planChanges.filter((p) => p.studentId !== id);
     d.privacy = d.privacy.filter((p) => p.studentId !== id);
     d.registrations = d.registrations.filter((r) => r.studentId !== id);
+    d.reservations = d.reservations.filter((r) => r.studentId !== id);
     for (const payerId of plan.orphanPayerIds) await memoryRepo.deletePayer(payerId);
   },
 
@@ -207,6 +253,47 @@ export const memoryRepo: Repo = {
   async resolvePrivacyRequest(id) {
     const r = db().privacy.find((x) => x.id === id);
     if (r) r.status = "ATENDIDO";
+  },
+
+  async listReservations({ from, to, studentIds }) {
+    return sortBy(
+      db().reservations.filter((r) => r.classDate >= from && r.classDate <= to && (!studentIds || (r.studentId !== null && studentIds.includes(r.studentId)))),
+      (r) => `${r.classDate} ${r.classTime} ${r.createdAt}`,
+    ).map((r) => ({ ...r }));
+  },
+  async getReservation(id) {
+    const r = db().reservations.find((x) => x.id === id);
+    return r ? { ...r } : null;
+  },
+  // sem await entre a conferência e a gravação: no Node isso já é atômico, como a função book_class no banco
+  async createReservation(q) {
+    const all = db().reservations;
+    const own = q.studentId ? all.filter((r) => r.studentId === q.studentId) : [];
+    const code = atomicCheck({
+      seats: all.filter((r) => r.classDate === q.classDate && r.classTime === q.classTime && occupiesSeat(r)).length,
+      capacity: q.capacity,
+      duplicate: own.some((r) => r.classDate === q.classDate && r.classTime === q.classTime && occupiesSeat(r)),
+      usedDay: usedBetween(own, q.classDate, q.classDate),
+      usedWeek: usedInWeek(own, q.classDate, q.weeklyExempt),
+      weeklyExempt: q.weeklyExempt.includes(q.modality),
+      dailyLimit: q.studentId ? q.dailyLimit : null,
+      weeklyLimit: q.studentId ? q.weeklyLimit : null,
+    });
+    if (code) return { ok: false, code };
+    const now = new Date().toISOString();
+    const reservation: Reservation = {
+      id: uid(), studentId: q.studentId, guestName: q.studentId ? null : (q.guestName?.trim() || null), classDate: q.classDate, classTime: q.classTime,
+      modality: q.modality, status: "reservado", origin: q.origin, createdAt: now, updatedAt: now,
+    };
+    all.push(reservation);
+    return { ok: true, reservation: { ...reservation } };
+  },
+  async changeReservationStatus(id, from, to) {
+    const r = db().reservations.find((x) => x.id === id);
+    if (!r || !from.includes(r.status)) return false;
+    r.status = to;
+    r.updatedAt = new Date().toISOString();
+    return true;
   },
 
   async addAudit(a) { db().audit.push({ ...a, id: uid(), at: new Date().toISOString() }); },

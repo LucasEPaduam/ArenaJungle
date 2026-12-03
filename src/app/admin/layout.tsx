@@ -21,6 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <Shell area="Administração" user={me.name} demo={!isSupabaseConfigured()}
       nav={[
         { href: "/admin", label: "Clientes", exact: true },
+        { href: "/admin/aulas", label: "Aulas" },
         { href: "/admin/cobranca", label: "Cobrança", badge: due },
         { href: "/admin/entradas", label: "Entradas" },
         { href: "/admin/relatorio", label: "Relatório" },

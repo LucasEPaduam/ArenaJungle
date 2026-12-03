@@ -1,3 +1,4 @@
+import type { BookRequest, BookResult, Reservation, ReservationStatus } from "../booking";
 import type {
   AuditEntry, Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
 } from "../types";
@@ -50,6 +51,14 @@ export interface Repo {
   listPrivacyRequests(studentId?: string): Promise<PrivacyRequest[]>;
   createPrivacyRequest(r: Omit<PrivacyRequest, "id" | "createdAt" | "status">): Promise<void>;
   resolvePrivacyRequest(id: string): Promise<void>;
+
+  /** reservas de aulas entre duas datas (inclusive), de qualquer status; `studentIds` restringe a esses alunos */
+  listReservations(f: { from: string; to: string; studentIds?: string[] }): Promise<Reservation[]>;
+  getReservation(id: string): Promise<Reservation | null>;
+  /** ATÔMICO: confere vagas, duplicidade e limites e grava na mesma operação (nunca passa de `capacity`) */
+  createReservation(r: BookRequest): Promise<BookResult>;
+  /** troca o status só se o atual estiver em `from`; devolve false se outro acesso mudou antes */
+  changeReservationStatus(id: string, from: ReservationStatus[], to: ReservationStatus): Promise<boolean>;
 
   addAudit(a: Omit<AuditEntry, "id" | "at">): Promise<void>;
   listAudit(limit?: number): Promise<AuditEntry[]>;

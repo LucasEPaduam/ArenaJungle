@@ -1,4 +1,5 @@
 import "server-only";
+import { appNow } from "./clock";
 import { todayISO } from "./dates";
 import { repo } from "./repo";
 import { buildRows, decidePayment, familyTargets, latestPaymentDate, toPayerMap } from "./rules";
@@ -8,7 +9,7 @@ import type { PaymentMethod, Plan, Settings, Student } from "./types";
 export async function loadBase() {
   const r = repo();
   const [plans, settings] = await Promise.all([r.listPlans(), r.getSettings()]);
-  return { r, plans, settings, today: todayISO() };
+  return { r, plans, settings, today: todayISO(appNow()) };
 }
 
 export async function loadAdminData() {

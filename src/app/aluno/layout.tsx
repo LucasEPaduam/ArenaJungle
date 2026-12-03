@@ -11,6 +11,7 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
     <Shell area="Área do aluno" user={s.name} demo={!isSupabaseConfigured()}
       nav={[
         { href: "/aluno", label: "Meu plano", exact: true },
+        { href: "/aluno/aulas", label: "Aulas" },
         { href: "/aluno/historico", label: "Histórico" },
         { href: "/aluno/dados", label: "Meus dados" },
         { href: "/aluno/privacidade", label: "Privacidade" },

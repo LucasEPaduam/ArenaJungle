@@ -1,0 +1,250 @@
+/**
+ * Regras da RESERVA DE AULAS. Funções PURAS: recebem dados + "agora" e devolvem decisões.
+ * Sem banco e sem I/O. Os números (vagas, janela, limites) vêm de src/config/booking.ts.
+ * A hora válida é sempre a do servidor, no fuso de Manaus (ver nowManaus).
+ */
+import { BOOKING, MODALITY_NAME, PLAN_BOOKING } from "../config/booking";
+import { SCHEDULE, type SlotCode } from "../config/site";
+import { addDays, diffDays, TZ } from "./dates";
+import type { Situation } from "./rules";
+
+/* ---------- tipos ---------- */
+
+export type ReservationStatus = "reservado" | "faltou" | "falta_abonada" | "cancelado" | "removido";
+export type ReservationOrigin = "aluno" | "admin";
+
+export interface Reservation {
+  id: string;
+  /** null = visitante / aula experimental (só o nome) */
+  studentId: string | null;
+  guestName: string | null;
+  classDate: string; // yyyy-mm-dd
+  classTime: string; // HH:MM
+  modality: string;
+  status: ReservationStatus;
+  origin: ReservationOrigin;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClassSlot {
+  date: string;
+  time: string;
+  code: Exclude<SlotCode, 0>;
+  modality: string;
+  /** minutos desde 00:00 */
+  startMin: number;
+}
+
+/** Pedido de criação, já com os números decididos pelo servidor (limites nulos = admin confirmou ignorá-los). */
+export interface BookRequest {
+  studentId: string | null;
+  guestName: string | null;
+  classDate: string;
+  classTime: string;
+  modality: string;
+  origin: ReservationOrigin;
+  capacity: number;
+  dailyLimit: number | null;
+  weeklyLimit: number | null;
+  /** modalidades que não contam no limite semanal nem são barradas por ele */
+  weeklyExempt: string[];
+}
+export type BookFailure = "cheia" | "duplicada" | "limite_diario" | "limite_semanal";
+export type BookResult = { ok: true; reservation: Reservation } | { ok: false; code: BookFailure };
+
+/** Check-in que ocupa uma vaga (quem faltou também ocupou, com a falta abonada ou não). */
+export const OCCUPIES_SEAT: readonly ReservationStatus[] = ["reservado", "faltou", "falta_abonada"];
+/** Check-in que conta como aula usada nos limites diário e semanal (falta conta; abonada não). */
+export const COUNTS_AS_USED: readonly ReservationStatus[] = ["reservado", "faltou"];
+
+/** Nomes das modalidades que ficam fora do limite semanal (Jungle Aulão). */
+export const WEEKLY_EXEMPT: string[] = BOOKING.weeklyExemptCodes.map((c) => MODALITY_NAME[c]);
+
+export const occupiesSeat = (r: Pick<Reservation, "status">) => OCCUPIES_SEAT.includes(r.status);
+export const countsAsUsed = (r: Pick<Reservation, "status">) => COUNTS_AS_USED.includes(r.status);
+
+/* ---------- relógio e calendário (fuso de Manaus) ---------- */
+
+export interface Clock {
+  date: string; // yyyy-mm-dd em Manaus
+  minutes: number; // minutos desde 00:00 em Manaus
+}
+
+export function nowManaus(now: Date = new Date()): Clock {
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const p = Object.fromEntries(f.formatToParts(now).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) };
+}
+
+export const timeToMinutes = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+};
+
+/** 0 = segunda … 6 = domingo */
+export function weekdayIndex(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+}
+
+/** Segunda a domingo da semana que contém a data. */
+export function weekRange(iso: string): { start: string; end: string } {
+  const start = addDays(iso, -weekdayIndex(iso));
+  return { start, end: addDays(start, 6) };
+}
+
+/** Aulas do dia, geradas da grade (código 0 = sem aula; domingo não tem). */
+export function classesOn(date: string): ClassSlot[] {
+  const idx = weekdayIndex(date);
+  if (idx >= SCHEDULE.days.length) return [];
+  const out: ClassSlot[] = [];
+  for (const s of SCHEDULE.slots) {
+    const code = s.days[idx];
+    if (!code) continue;
+    out.push({ date, time: s.time, code, modality: MODALITY_NAME[code], startMin: timeToMinutes(s.time) });
+  }
+  return out;
+}
+
+export const findClass = (date: string, time: string) => classesOn(date).find((c) => c.time === time) ?? null;
+
+/** Minutos até o início da aula (≤ 0 = já começou). */
+export const minutesUntilStart = (now: Clock, date: string, time: string) =>
+  diffDays(date, now.date) * 1440 + timeToMinutes(time) - now.minutes;
+
+export const hasStarted = (now: Clock, date: string, time: string) => minutesUntilStart(now, date, time) <= 0;
+
+/** O aluno só faz check-in para hoje e amanhã (windowDays). */
+export const inBookingWindow = (now: Clock, date: string) => date >= now.date && date <= addDays(now.date, BOOKING.windowDays);
+
+/** O dia já está aberto para o aluno: hoje sempre; amanhã só a partir de nextDayOpensAt. */
+export const isDayOpen = (now: Clock, date: string) =>
+  inBookingWindow(now, date) && (date === now.date || now.minutes >= timeToMinutes(BOOKING.nextDayOpensAt));
+
+/** Faltando closeMinutes ou menos, o aluno não marca nem cancela. */
+export const isClosed = (now: Clock, date: string, time: string) => minutesUntilStart(now, date, time) <= BOOKING.closeMinutes;
+
+/* ---------- contagens ---------- */
+
+export const seatsTaken = (reservations: Reservation[], date: string, time: string) =>
+  reservations.filter((r) => r.classDate === date && r.classTime === time && occupiesSeat(r)).length;
+
+/** Aulas usadas por um aluno entre duas datas (inclusive). */
+export const usedBetween = (own: Reservation[], from: string, to: string) =>
+  own.filter((r) => countsAsUsed(r) && r.classDate >= from && r.classDate <= to).length;
+
+/** Aulas da semana (segunda a domingo) da data que contam no limite semanal. */
+export function usedInWeek(own: Reservation[], date: string, exempt: string[] = WEEKLY_EXEMPT) {
+  const { start, end } = weekRange(date);
+  return usedBetween(own.filter((r) => !exempt.includes(r.modality)), start, end);
+}
+
+/** "2 de 3 aulas" da semana da data. */
+export const weekUsage = (own: Reservation[], planId: string, date: string) =>
+  ({ used: usedInWeek(own, date), limit: PLAN_BOOKING[planId]?.weekly ?? 0 });
+
+/* ---------- decisão de check-in ---------- */
+
+export type ViolationCode =
+  | "plano_vencido" | "modalidade" | "janela" | "nao_abriu" | "encerrada" | "cheia" | "duplicada" | "limite_diario" | "limite_semanal";
+
+export interface Violation {
+  code: ViolationCode;
+  message: string;
+  /** o admin pode ignorar após confirmar; capacidade e duplicidade nunca */
+  soft: boolean;
+}
+
+export interface Member {
+  /** situação do aluno pela regra existente (computeStudent) */
+  situation: Situation;
+  daysLeft: number | null;
+}
+
+/** Ativo e com atraso dentro da tolerância do check-in. */
+export const inGoodStanding = ({ situation, daysLeft }: Member) =>
+  situation === "ATIVO" && daysLeft !== null && daysLeft >= -BOOKING.overdueGraceDays;
+
+export interface BookingInput {
+  now: Clock;
+  cls: ClassSlot;
+  planId: string;
+  member: Member;
+  /** check-ins do aluno que cobrem a semana da aula (qualquer status) */
+  own: Reservation[];
+  /** vagas já ocupadas nesta aula */
+  seats: number;
+  actor: ReservationOrigin;
+}
+
+export const OPENS_LATER = `O check-in de amanhã abre às ${BOOKING.nextDayOpensAt}.`;
+
+/** Todos os motivos que impedem o check-in (vazio = pode fazer). */
+export function evaluateBooking(i: BookingInput): Violation[] {
+  const v: Violation[] = [];
+  const { cls, own } = i;
+
+  // regras de capacidade e duplicidade valem para todos
+  if (i.seats >= BOOKING.capacity) v.push({ code: "cheia", message: "Turma cheia.", soft: false });
+  if (own.some((r) => r.classDate === cls.date && r.classTime === cls.time && occupiesSeat(r)))
+    v.push({ code: "duplicada", message: "Já existe um check-in para esta aula.", soft: false });
+
+  // abertura e fechamento só valem para o aluno; o admin pode lançar em qualquer aula
+  if (i.actor === "aluno") {
+    if (isClosed(i.now, cls.date, cls.time)) v.push({ code: "encerrada", message: "Encerrada.", soft: false });
+    else if (!inBookingWindow(i.now, cls.date)) v.push({ code: "janela", message: "Só é possível fazer check-in para hoje e amanhã.", soft: false });
+    else if (!isDayOpen(i.now, cls.date)) v.push({ code: "nao_abriu", message: OPENS_LATER, soft: false });
+  }
+
+  if (!inGoodStanding(i.member))
+    v.push({ code: "plano_vencido", message: "Plano vencido ou aguardando confirmação. Regularize na recepção para fazer check-in.", soft: true });
+
+  const rule = PLAN_BOOKING[i.planId];
+  if (!rule) v.push({ code: "modalidade", message: "Este plano ainda não tem check-in configurado.", soft: true });
+  else if (!rule.codes.includes(cls.code)) v.push({ code: "modalidade", message: `O plano ${i.planId} não inclui ${cls.modality}.`, soft: true });
+
+  if (usedBetween(own, cls.date, cls.date) >= BOOKING.dailyLimit)
+    v.push({ code: "limite_diario", message: "O check-in deste dia já foi usado.", soft: true });
+  if (rule && !WEEKLY_EXEMPT.includes(cls.modality) && usedInWeek(own, cls.date) >= rule.weekly)
+    v.push({ code: "limite_semanal", message: `Limite da semana atingido (${rule.weekly} ${rule.weekly === 1 ? "aula" : "aulas"}).`, soft: true });
+
+  return v;
+}
+
+const BLOCK_PRIORITY: ViolationCode[] = ["encerrada", "janela", "nao_abriu", "plano_vencido", "cheia", "duplicada", "limite_diario", "limite_semanal", "modalidade"];
+
+/** Motivo mais relevante para mostrar ao aluno (texto), ou null se nada bloqueia. */
+export function firstBlock(v: Violation[]): string | null {
+  for (const code of BLOCK_PRIORITY) {
+    const hit = v.find((x) => x.code === code);
+    if (hit) return hit.message;
+  }
+  return null;
+}
+
+/** Verificação feita DENTRO da transação (memória e função SQL fazem a mesma conta). */
+export function atomicCheck(i: {
+  seats: number; capacity: number; duplicate: boolean;
+  usedDay: number; usedWeek: number; dailyLimit: number | null; weeklyLimit: number | null;
+  /** a aula pedida está fora do limite semanal */
+  weeklyExempt: boolean;
+}): "cheia" | "duplicada" | "limite_diario" | "limite_semanal" | null {
+  if (i.seats >= i.capacity) return "cheia";
+  if (i.duplicate) return "duplicada";
+  if (i.dailyLimit !== null && i.usedDay >= i.dailyLimit) return "limite_diario";
+  if (!i.weeklyExempt && i.weeklyLimit !== null && i.usedWeek >= i.weeklyLimit) return "limite_semanal";
+  return null;
+}
+
+/* ---------- cancelamento e falta ---------- */
+
+/** O aluno cancela livremente (sem contar nos limites) enquanto o check-in da aula não fechou. */
+export const canCancel = (now: Clock, date: string, time: string) => !isClosed(now, date, time);
+
+/** "Faltou" só pode ser marcado a partir do início da aula. */
+export const canMarkAbsent = (now: Clock, date: string, time: string) => hasStarted(now, date, time);
+
+export const STATUS_LABEL: Record<ReservationStatus, string> = {
+  reservado: "Check-in feito", faltou: "Faltou", falta_abonada: "Falta abonada", cancelado: "Cancelado", removido: "Removido",
+};

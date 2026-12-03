@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { weekRange, type BookFailure, type Reservation } from "../booking";
 import { DEFAULT_SETTINGS } from "../defaults";
 import { planDeletion } from "../rules";
 import type { Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Settings, Student, StudentPrivate } from "../types";
@@ -133,6 +134,31 @@ export const supabaseRepo: Repo = {
   },
   async createPrivacyRequest(r) { check(await db().from("privacy_requests").insert(toRow(r))); },
   async resolvePrivacyRequest(id) { check(await db().from("privacy_requests").update({ status: "ATENDIDO" }).eq("id", id)); },
+
+  async listReservations({ from, to, studentIds }) {
+    if (studentIds && !studentIds.length) return [];
+    let q = db().from("reservations").select("*").gte("class_date", from).lte("class_date", to).order("class_date").order("class_time").order("created_at");
+    if (studentIds) q = q.in("student_id", studentIds);
+    return rows<Reservation>(check(await q));
+  },
+  async getReservation(id) {
+    const r = check(await db().from("reservations").select("*").eq("id", id).maybeSingle());
+    return r ? fromRow<Reservation>(r) : null;
+  },
+  async createReservation(r) {
+    // a função book_class trava a aula e o aluno e confere tudo dentro da mesma transação (migração 0004)
+    const week = weekRange(r.classDate);
+    const out = check(await db().rpc("book_class", {
+      p_student: r.studentId, p_guest: r.guestName, p_date: r.classDate, p_time: r.classTime, p_modality: r.modality, p_origin: r.origin,
+      p_capacity: r.capacity, p_daily_limit: r.dailyLimit, p_weekly_limit: r.weeklyLimit, p_week_start: week.start, p_week_end: week.end, p_weekly_exempt: r.weeklyExempt,
+    })) as { ok: boolean; id?: string; code?: BookFailure };
+    if (!out.ok) return { ok: false, code: out.code! };
+    return { ok: true, reservation: (await this.getReservation(out.id!))! };
+  },
+  async changeReservationStatus(id, from, to) {
+    const data = check(await db().from("reservations").update({ status: to, updated_at: new Date().toISOString() }).eq("id", id).in("status", from).select("id"));
+    return (data?.length ?? 0) > 0;
+  },
 
   async addAudit(a) { check(await db().from("audit_log").insert(toRow(a))); },
   async listAudit(limit = 200) { return rows<AuditEntry>(check(await db().from("audit_log").select("*").order("at", { ascending: false }).limit(limit))); },
