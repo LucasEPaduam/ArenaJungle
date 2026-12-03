@@ -3,12 +3,13 @@ import { Logo } from "@/components/Logo";
 import { SiteHeader } from "@/components/SiteChrome";
 import { isSupabaseConfigured, repo } from "@/lib/repo";
 import { demoAllowed } from "@/lib/session";
-import { demoLogin, sendMagicLink } from "./actions";
+import { demoLogin } from "./actions";
+import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "Entrar" };
 export const dynamic = "force-dynamic";
 
-export default async function Entrar({ searchParams }: { searchParams: Promise<{ erro?: string; enviado?: string }> }) {
+export default async function Entrar({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const sp = await searchParams;
   const live = isSupabaseConfigured();
   const demo = !live && demoAllowed();
@@ -29,18 +30,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
           {sp.erro && <p role="alert" className="mt-4 rounded-md bg-[color-mix(in_srgb,var(--overdue)_15%,transparent)] px-3 py-2 text-sm text-[var(--overdue)]">{sp.erro}</p>}
 
           {live ? (
-            sp.enviado ? (
-              <p className="mt-5 rounded-md bg-surface-2 p-4 text-sm">Enviamos um link de acesso para o seu e-mail. Abra-o neste aparelho para entrar. Se não chegar, confira o spam.</p>
-            ) : (
-              <form action={sendMagicLink} className="mt-5 space-y-4">
-                <p className="text-center text-sm text-muted">Digite o e-mail do seu cadastro. Você receberá um link de acesso, sem senha.</p>
-                <div>
-                  <label className="label" htmlFor="email">E-mail</label>
-                  <input id="email" name="email" type="email" required autoComplete="email" className="input" />
-                </div>
-                <button className="btn btn-primary w-full">Receber link de acesso</button>
-              </form>
-            )
+            <LoginForm />
           ) : !demoAllowed() ? (
             <p className="mt-5 text-sm text-muted">Login indisponível: configure o Supabase (veja o README).</p>
           ) : (

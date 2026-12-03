@@ -1,0 +1,45 @@
+<!--
+  Supabase › Authentication › Emails › "Reset Password"
+  Assunto sugerido: Arena Jungle: crie sua senha de acesso
+-->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arena Jungle: crie sua senha de acesso</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f2eee3;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f2eee3;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px; background-color:#ffffff; border-radius:8px;">
+          <tr>
+            <td align="center" style="padding:20px 24px; background-color:#4c5a3a; border-radius:8px 8px 0 0; font-family:Arial,Helvetica,sans-serif; font-size:22px; font-weight:bold; letter-spacing:2px; color:#f5b500;">
+              ARENA JUNGLE
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 24px; font-family:Arial,Helvetica,sans-serif; font-size:16px; line-height:24px; color:#1b1f13;">
+              <p style="margin:0 0 16px;">Olá!</p>
+              <p style="margin:0 0 24px;">Recebemos um pedido para criar ou trocar a senha do seu acesso à Arena Jungle. Toque no botão abaixo para escolher a senha.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 24px;">
+                <tr>
+                  <td align="center" bgcolor="#f5b500" style="border-radius:6px;">
+                    <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block; padding:14px 28px; font-family:Arial,Helvetica,sans-serif; font-size:16px; font-weight:bold; color:#14160f; text-decoration:none;">Criar minha senha</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 8px; font-size:13px; line-height:20px; color:#5c5f52;">Se o botão não funcionar, copie e cole este endereço no navegador:</p>
+              <p style="margin:0 0 20px; font-size:12px; line-height:18px; word-break:break-all;">
+                <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery" style="color:#3d4a2e;">{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery</a>
+              </p>
+              <p style="margin:0; font-size:13px; line-height:20px; color:#5c5f52;">O link vale por tempo limitado e só pode ser usado uma vez. Se você não pediu, ignore esta mensagem: nada muda na sua conta.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

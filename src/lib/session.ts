@@ -2,13 +2,11 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
-import { resolveStudentId, studentAccess, type StudentAccess } from "./access";
+import { resolveStudentId } from "./access";
+import { identify, studentSession, type Session } from "./auth";
 import { isSupabaseConfigured, repo } from "./repo";
-import type { Student } from "./types";
 
-export type Session =
-  | { role: "admin"; email: string; name: string }
-  | ({ role: "student"; email: string } & StudentAccess);
+export type { Session };
 
 export const DEMO_COOKIE = "aj_demo";
 export { resolveStudentId };
@@ -37,15 +35,6 @@ export async function supabaseAuthClient() {
   });
 }
 
-/** Aluno (pelo próprio e-mail) e/ou responsável (pelo e-mail do pagador). */
-async function studentSession(email: string, own: Student | null): Promise<Session | null> {
-  const r = repo();
-  const payers = await r.findPayersByEmail(email);
-  const students = payers.length ? await r.listStudents() : [];
-  const access = studentAccess(email, own, payers, students);
-  return access ? { role: "student", email, ...access } : null;
-}
-
 export async function getSession(): Promise<Session | null> {
   if (!isSupabaseConfigured()) {
     if (!demoAllowed()) return null;
@@ -53,21 +42,18 @@ export async function getSession(): Promise<Session | null> {
     if (v === "admin") return { role: "admin", email: "admin@demo", name: "Equipe Arena (demo)" };
     if (v?.startsWith("student:")) {
       const s = await repo().getStudent(v.slice(8));
-      if (s) return studentSession(s.email, s);
+      if (s) return studentSession(s.email, s, repo());
     }
     if (v?.startsWith("payer:")) {
       const p = (await repo().listPayers()).find((x) => x.id === v.slice(6));
-      if (p) return studentSession(p.email, await repo().findStudentByEmail(p.email));
+      if (p) return studentSession(p.email, await repo().findStudentByEmail(p.email), repo());
     }
     return null;
   }
   const supa = await supabaseAuthClient();
   const { data } = await supa.auth.getUser();
   const email = data.user?.email?.toLowerCase();
-  if (!email) return null;
-  if (adminEmails().includes(email)) return { role: "admin", email, name: "Equipe Arena" };
-  // Pré-cadastro (sem entrada confirmada) ainda não tem acesso à área do aluno.
-  return studentSession(email, await repo().findStudentByEmail(email));
+  return email ? identify(email, adminEmails(), repo()) : null;
 }
 
 export async function requireAdmin() {

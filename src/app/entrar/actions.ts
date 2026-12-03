@@ -2,6 +2,9 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { isEmail, LOGIN_ERROR, loginErrorMessage, normalizeEmail } from "@/lib/auth";
+import { sendPasswordEmail } from "@/lib/passwordRequest";
 import { DEMO_COOKIE, demoAllowed, supabaseAuthClient } from "@/lib/session";
 import { isSupabaseConfigured } from "@/lib/repo";
 
@@ -14,14 +17,29 @@ export async function demoLogin(formData: FormData) {
   redirect("/painel");
 }
 
-export async function sendMagicLink(formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!/^\S+@\S+\.\S+$/.test(email)) redirect("/entrar?erro=" + encodeURIComponent("Informe um e-mail válido."));
+export type LoginState = { error?: string; email?: string };
+
+export async function passwordLogin(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  if (!isSupabaseConfigured()) redirect("/entrar");
+  const email = normalizeEmail(formData.get("email"));
+  const password = String(formData.get("password") ?? "");
+  if (!isEmail(email) || !password) return { error: LOGIN_ERROR, email };
   const supa = await supabaseAuthClient();
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const { error } = await supa.auth.signInWithOtp({ email, options: { emailRedirectTo: `${site}/auth/callback` } });
-  if (error) redirect("/entrar?erro=" + encodeURIComponent("Não foi possível enviar o link agora. Tente novamente em instantes."));
-  redirect("/entrar?enviado=1");
+  const { error } = await supa.auth.signInWithPassword({ email, password });
+  if (error) return { error: loginErrorMessage(error), email };
+  redirect("/painel");
+}
+
+export type PasswordRequestState = { error?: string; sent?: boolean };
+
+/** Primeiro acesso e "esqueci minha senha". A resposta é a mesma, exista ou não o cadastro. */
+export async function requestPassword(_prev: PasswordRequestState, formData: FormData): Promise<PasswordRequestState> {
+  if (!isSupabaseConfigured()) redirect("/entrar");
+  const email = normalizeEmail(formData.get("email"));
+  if (!isEmail(email)) return { error: "Informe um e-mail válido." };
+  // depois da resposta: o tempo de tela também não revela se o e-mail tem cadastro
+  after(() => sendPasswordEmail(email));
+  return { sent: true };
 }
 
 export async function logout() {
