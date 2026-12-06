@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { WA } from "@/config/site";
 
 /** Menu do site público para telas < lg: botão hambúrguer + painel abaixo do cabeçalho. */
 export function MobileMenu({ items }: { items: { href: string; label: string }[] }) {
@@ -25,7 +26,7 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
     <div className="lg:hidden">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="menu-site"
         aria-label={open ? "Fechar menu" : "Abrir menu"}
-        className="grid h-9 w-9 place-items-center rounded-md border border-line text-fg hover:bg-surface-2">
+        className="grid h-11 w-11 place-items-center rounded-md border border-line text-fg hover:bg-surface-2">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
           {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
         </svg>
@@ -42,7 +43,7 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
             ))}
             <div className="mt-3 grid grid-cols-2 gap-2 pb-1">
               <Link href="/entrar" onClick={close} className="btn btn-ghost">Entrar</Link>
-              <Link href="/cadastro" onClick={close} className="btn btn-primary">Matricule-se</Link>
+              <a href={WA()} target="_blank" rel="noopener noreferrer" onClick={close} className="btn btn-primary text-center">Aula experimental</a>
             </div>
           </nav>
         </div>

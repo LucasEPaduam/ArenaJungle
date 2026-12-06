@@ -15,7 +15,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur">
       {/* desktop: colunas laterais iguais (1fr) mantêm a navegação no centro da tela */}
-      <div className="wrap flex h-20 items-center gap-3 sm:gap-4 lg:grid lg:h-28 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="wrap flex h-20 items-center gap-3 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] sm:gap-4 sm:pl-[max(2rem,env(safe-area-inset-left))] sm:pr-[max(2rem,env(safe-area-inset-right))] lg:grid lg:h-28 lg:grid-cols-[1fr_auto_1fr]">
         <Link href="/" aria-label="Arena Jungle — início" data-splash-logo className="flex shrink-0 items-center lg:justify-self-start">
           <Logo className="h-16 lg:h-24" />
         </Link>
@@ -27,7 +27,13 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2 lg:justify-self-end">
           <ThemeToggle className="lg:h-11 lg:w-11" />
           <Link href="/entrar" className="btn btn-ghost btn-sm hidden sm:inline-flex lg:px-4 lg:py-2.5 lg:text-sm">Entrar</Link>
-          <Link href="/cadastro" className="btn btn-primary btn-sm lg:px-4 lg:py-2.5 lg:text-sm">Matricule-se</Link>
+          <a href={SITE.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram da Arena Jungle"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-line text-fg hover:bg-surface-2 max-[359px]:hidden lg:h-11 lg:w-11">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+            </svg>
+          </a>
+          <Link href="/cadastro" className="btn btn-primary btn-sm whitespace-nowrap lg:px-4 lg:py-2.5 lg:text-sm">Matricule-se</Link>
           <MobileMenu items={NAV} />
         </div>
       </div>
