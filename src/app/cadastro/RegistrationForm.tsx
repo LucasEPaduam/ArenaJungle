@@ -204,7 +204,7 @@ export function RegistrationForm({ plans, preselect }: { plans: Plan[]; preselec
         </div>
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="acceptTruth" required defaultChecked={v.acceptTruth === "on"} className="mt-1" />
-          <span>Declaro que as informações, minhas e dos dependentes, são verdadeiras e assumo a responsabilidade pela participação nos treinos. * <em className="text-muted">(texto modelo, sujeito a revisão jurídica)</em></span>
+          <span>Declaro que as informações, minhas e dos dependentes, são verdadeiras e assumo a responsabilidade pela participação nos treinos. *</span>
         </label>
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="acceptPrivacy" required defaultChecked={v.acceptPrivacy === "on"} className="mt-1" />

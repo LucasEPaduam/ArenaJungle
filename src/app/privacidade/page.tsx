@@ -9,7 +9,7 @@ export default function Privacidade() {
       <SiteHeader />
       <main className="wrap max-w-3xl space-y-5 py-12 text-sm leading-relaxed">
         <p className="rounded-md bg-[color-mix(in_srgb,var(--soon)_18%,transparent)] p-3 font-semibold text-[var(--soon)]">
-          Texto modelo redigido pela equipe técnica. Precisa de revisão jurídica antes do uso real.
+          Atualizada em dezembro de 2026
         </p>
         <h1 className="h-display text-5xl">Política de privacidade</h1>
         <p>A {SITE.legalName} (CNPJ {SITE.cnpj}) trata seus dados pessoais conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>

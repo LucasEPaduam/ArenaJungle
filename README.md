@@ -29,7 +29,7 @@ No modo demo, a tela Entrar também permite acessar como aluno ou responsável (
 4. Deploy na Vercel com as mesmas variáveis. A chave service_role NUNCA vai para o navegador.
 5. Edite `src/config/site.ts` (WhatsApp, endereço, CNPJ, horários, depoimentos) e Admin › Configurações (Pix, mensagens).
 
-Login: link mágico por e-mail (sem senha). Admin = e-mails em `ADMIN_EMAILS`. Aluno = e-mail igual ao cadastrado, depois que a matrícula é confirmada.
+Login: e-mail e senha. No "Primeiro acesso" e no "Esqueci minha senha" o sistema envia um e-mail para a pessoa criar a senha. Admin = e-mails em `ADMIN_EMAILS`. Aluno = e-mail igual ao cadastrado, depois que a matrícula é confirmada.
 
 ## Ainda falta (ver resposta no chat)
 Revisão jurídica dos termos, fotos reais, teste contra um projeto Supabase real, captcha no cadastro, envio de e-mail (Resend).
