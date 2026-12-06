@@ -8,6 +8,10 @@ export const SITE = {
   legalName: "Arena Jungle",
   cnpj: "69.225.000/0001-96",
   address: "Rua B-5, N° 8 - Novo Aleixo, Manaus - AM",
+  /** só para dados estruturados (SEO); não é exibido no site */
+  postalCode: "69058-586",
+  /** domínio principal (com www): usado como endereço do site em produção se NEXT_PUBLIC_SITE_URL faltar */
+  url: "https://www.arenajunglecross.com.br",
   /** somente dígitos com DDI. Ex.: 5592999999999 */
   whatsapp: "5592985949927",
   whatsappLabel: "(92) 9 8594-9927",

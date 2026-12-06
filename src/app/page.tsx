@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA, type SlotCode } from "@/config/site";
 import { Logo } from "@/components/Logo";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { gymJsonLd, jsonLdScript, siteOrigin } from "@/lib/seo";
 import { Splash } from "@/components/Splash";
 import { loadBase } from "@/lib/services";
 import { brl } from "@/lib/validators";
@@ -75,6 +76,7 @@ export default async function Home() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(gymJsonLd(siteOrigin())) }} />
       <Splash />
       <SiteHeader />
       <main id="top">

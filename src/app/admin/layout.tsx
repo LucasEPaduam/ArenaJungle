@@ -5,7 +5,7 @@ import { loadBase } from "@/lib/services";
 import { buildRows } from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: { default: "Administração", template: "%s · Admin" } };
+export const metadata = { title: { default: "Administração", template: "%s · Admin" }, robots: { index: false, follow: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const me = await requireAdmin();

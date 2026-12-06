@@ -3,7 +3,7 @@ import { isSupabaseConfigured } from "@/lib/repo";
 import { requireStudent } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: { default: "Área do aluno", template: "%s · Área do aluno" } };
+export const metadata = { title: { default: "Área do aluno", template: "%s · Área do aluno" }, robots: { index: false, follow: false } };
 
 export default async function AlunoLayout({ children }: { children: React.ReactNode }) {
   const s = await requireStudent();
