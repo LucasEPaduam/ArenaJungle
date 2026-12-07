@@ -1,6 +1,6 @@
 import { getImageProps } from "next/image";
 import Link from "next/link";
-import { BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA, type SlotCode } from "@/config/site";
+import { ADDRESS_LINES, BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA, type SlotCode } from "@/config/site";
 import { Logo } from "@/components/Logo";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { gymJsonLd, jsonLdScript, siteOrigin } from "@/lib/seo";
@@ -303,6 +303,10 @@ export default async function Home() {
                 loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
             </div>
             <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-semibold text-link underline">Abrir no Google Maps</a>
+            <div className="mt-2 space-y-0.5 text-center text-xs text-muted sm:text-sm">
+              <p>{ADDRESS_LINES[0]}</p>
+              <p className="whitespace-nowrap">{ADDRESS_LINES[1]}</p>
+            </div>
           </div>
         </section>
       </main>

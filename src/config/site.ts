@@ -8,7 +8,7 @@ export const SITE = {
   legalName: "Arena Jungle",
   cnpj: "69.225.000/0001-96",
   address: "Rua B-5, N° 8 - Novo Aleixo, Manaus - AM",
-  /** só para dados estruturados (SEO); não é exibido no site */
+  /** exibido junto ao mapa e nos dados estruturados (SEO) */
   postalCode: "69058-586",
   /** domínio principal (com www): usado como endereço do site em produção se NEXT_PUBLIC_SITE_URL faltar */
   url: "https://www.arenajunglecross.com.br",
@@ -24,6 +24,13 @@ export const SITE = {
   mapsCoords: "-3.0510372709940397, -59.98284889547484",
   trialMessage: "Olá! Quero agendar uma aula experimental na Arena Jungle.",
 } as const;
+
+/** Endereço em duas linhas (rua / cidade, estado e CEP), montado a partir de SITE. */
+const addressCut = SITE.address.lastIndexOf(", ");
+export const ADDRESS_LINES = [
+  SITE.address.slice(0, addressCut),
+  `${SITE.address.slice(addressCut + 2)} - CEP ${SITE.postalCode}`,
+] as const;
 
 export const WA = (text: string = SITE.trialMessage) => `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
 
