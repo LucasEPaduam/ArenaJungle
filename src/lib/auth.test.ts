@@ -82,6 +82,10 @@ describe("destino após entrar", () => {
     expect(destinationFor(await identify("mae@x.com", admins, repo))).toBe("/aluno");
   });
 
+  it("visitante sem login volta ao /entrar sem mensagem", () => {
+    expect(destinationFor(null, false)).toBe("/entrar");
+  });
+
   it("sem matrícula volta ao login com o aviso", async () => {
     expect(destinationFor(await identify("pre@x.com", admins, repo))).toBe("/entrar?erro=" + encodeURIComponent(NO_ACCESS_MESSAGE));
   });

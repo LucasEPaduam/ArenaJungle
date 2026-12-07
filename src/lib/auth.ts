@@ -30,9 +30,12 @@ export async function identify(email: string, admins: string[], r: Lookup): Prom
 
 export const NO_ACCESS_MESSAGE = "Não encontramos uma matrícula ativa para este e-mail. Fale com a recepção.";
 
-/** Para onde vai quem acabou de entrar. */
-export function destinationFor(session: Pick<Session, "role"> | null): string {
-  if (!session) return "/entrar?erro=" + encodeURIComponent(NO_ACCESS_MESSAGE);
+/**
+ * Para onde vai quem acabou de entrar. Sem acesso: com login feito (e-mail sem matrícula ativa) volta ao login com o aviso;
+ * sem login nenhum (`signedIn` false, ex.: abriu o app instalado) volta ao login sem mensagem.
+ */
+export function destinationFor(session: Pick<Session, "role"> | null, signedIn = true): string {
+  if (!session) return signedIn ? "/entrar?erro=" + encodeURIComponent(NO_ACCESS_MESSAGE) : "/entrar";
   return session.role === "admin" ? "/admin" : "/aluno";
 }
 
