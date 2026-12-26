@@ -121,41 +121,58 @@ function seed(): Db {
 }
 
 /**
- * Check-ins de exemplo para testar sem Supabase:
- * - hoje: as duas últimas aulas de Cross Training, uma CHEIA e outra com 7 de 12
- * - amanhã: a 1ª aula cheia e a 2ª com 7 de 12 (sábado só tem o aulão: fica com vagas)
- * - uma falta da Mariana no último dia anterior com Cross Training, para testar o abono
+ * Check-ins de exemplo para testar sem Supabase (datas relativas a "hoje"; use DEMO_NOW num dia útil, por volta das 20:30):
+ * - último dia anterior com Cross Training, 1ª aula: 2 alunos a confirmar, 1 presença já confirmada,
+ *   1 falta (Mariana), 1 falta abonada, 1 visitante a confirmar e 1 check-in cancelado pelo aluno
+ * - hoje: as duas últimas aulas de Cross Training; a penúltima LOTADA (12 de 12) e a última com
+ *   5 alunos e 2 visitantes a confirmar (sábado só tem o aulão: fica com vagas)
+ * - próximo dia com aula: a 1ª aula cheia e a 2ª com 7 de 12 (2 alunos + 5 visitantes), ainda não iniciadas
  * Visitantes nunca aparecem para alunos.
  */
 function seedReservations(db: Db, today: string) {
   const stamp = new Date().toISOString();
   type Cls = { time: string; modality: string };
-  const put = (date: string, cls: Cls, who: { studentId?: string; guest?: string }, status: Reservation["status"] = "reservado") =>
+  type Extra = { origin?: Reservation["origin"]; attended?: boolean };
+  const put = (date: string, cls: Cls, who: { studentId?: string; guest?: string }, status: Reservation["status"] = "reservado", extra: Extra = {}) =>
     db.reservations.push({
       id: uid(), studentId: who.studentId ?? null, guestName: who.guest ?? null, classDate: date, classTime: cls.time, modality: cls.modality,
-      status, origin: "admin", createdAt: stamp, updatedAt: stamp,
+      status, origin: extra.origin ?? "admin", createdAt: stamp, updatedAt: stamp,
+      attendedAt: extra.attended ? new Date(`${date}T${cls.time}:00-04:00`).toISOString() : null, attendedBy: extra.attended ? "admin@demo" : null,
     });
-  const guests = (date: string, cls: Cls | undefined, n: number) => {
-    if (cls) for (let i = 1; i <= n; i++) put(date, cls, { guest: `Visitante demo ${i}` });
+  const guests = (date: string, cls: Cls | undefined, n: number, from = 1) => {
+    if (cls) for (let i = from; i < from + n; i++) put(date, cls, { guest: `Visitante demo ${i}` });
+  };
+  const student = (name: string) => db.students.find((s) => s.name === name)!;
+  const students = (date: string, cls: Cls | undefined, names: string[], status: Reservation["status"] = "reservado", extra: Extra = {}) => {
+    if (cls) for (const n of names) put(date, cls, { studentId: student(n).id }, status, extra);
   };
   const cross = (date: string) => classesOn(date).filter((c) => c.modality === "Cross Training");
 
   // hoje (sábado só tem o aulão: fica com vagas; domingo não tem aula)
   const todays = cross(today);
-  if (todays.length) {
-    guests(today, todays.at(-2), 12);
-    guests(today, todays.at(-1), 7);
-  } else guests(today, classesOn(today)[0], 7);
+  const toConfirm = todays.length ? todays.at(-1) : classesOn(today)[0];
+  if (todays.length) guests(today, todays.at(-2), 12);
+  students(today, toConfirm, ["Diego Ramos", "Aline Nogueira", "Gustavo Braga", "Thiago Lima", "Juliana Prado"]);
+  guests(today, toConfirm, 2);
 
-  const tomorrow = addDays(today, 1);
-  const [first, second] = classesOn(tomorrow);
-  guests(tomorrow, first, second ? 12 : 7);
-  guests(tomorrow, second, 7);
+  // próximo dia com aula (ainda não iniciada): domingo não tem aula
+  let next = addDays(today, 1);
+  while (!classesOn(next).length) next = addDays(next, 1);
+  const [first, second] = classesOn(next);
+  guests(next, first, second ? 12 : 7);
+  students(next, second, ["Fernanda Dias", "Marta Souza"]);
+  guests(next, second, 5);
 
+  // último dia anterior com Cross Training
   let past = addDays(today, -1);
   while (!cross(past).length) past = addDays(past, -1);
-  const mariana = db.students.find((s) => s.name === "Mariana Costa")!;
-  put(past, cross(past)[0], { studentId: mariana.id }, "faltou");
+  const pastClass = cross(past)[0];
+  students(past, pastClass, ["Lucas Ferreira", "Bruno Teixeira"]); // a confirmar
+  students(past, pastClass, ["Camila Rocha"], "reservado", { attended: true }); // já confirmado
+  students(past, pastClass, ["Mariana Costa"], "faltou");
+  students(past, pastClass, ["Patrícia Gomes"], "falta_abonada");
+  put(past, pastClass, { guest: "Visitante demo 1" }); // visitante a confirmar
+  students(past, pastClass, ["Rafael Souza"], "cancelado", { origin: "aluno" });
 }
 
 const g = globalThis as unknown as { __arenaDb?: Db };
@@ -292,6 +309,24 @@ export const memoryRepo: Repo = {
     const r = db().reservations.find((x) => x.id === id);
     if (!r || !from.includes(r.status)) return false;
     r.status = to;
+    r.attendedAt = null; // qualquer mudança de status limpa a presença confirmada
+    r.attendedBy = null;
+    r.updatedAt = new Date().toISOString();
+    return true;
+  },
+  async confirmAttendance(id, by) {
+    const r = db().reservations.find((x) => x.id === id);
+    if (!r || r.status !== "reservado" || r.attendedAt) return false;
+    r.attendedAt = new Date().toISOString();
+    r.attendedBy = by;
+    r.updatedAt = r.attendedAt;
+    return true;
+  },
+  async undoAttendance(id) {
+    const r = db().reservations.find((x) => x.id === id);
+    if (!r || r.status !== "reservado" || !r.attendedAt) return false;
+    r.attendedAt = null;
+    r.attendedBy = null;
     r.updatedAt = new Date().toISOString();
     return true;
   },

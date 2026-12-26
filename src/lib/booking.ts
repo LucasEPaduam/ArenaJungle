@@ -25,6 +25,9 @@ export interface Reservation {
   origin: ReservationOrigin;
   createdAt: string;
   updatedAt: string;
+  /** presença confirmada pela equipe (só com status "reservado"); ausente/nulo = não confirmada */
+  attendedAt?: string | null;
+  attendedBy?: string | null;
 }
 
 export interface ClassSlot {
@@ -223,6 +226,14 @@ export function firstBlock(v: Violation[]): string | null {
   return null;
 }
 
+/** O mesmo motivo, escrito para a equipe (o aluno continua vendo `message`). */
+export function staffMessage(v: Violation): string {
+  if (v.code === "plano_vencido") return "Aluno com plano vencido ou aguardando confirmação.";
+  if (v.code === "limite_diario") return "O aluno já usou o check-in deste dia.";
+  if (v.code === "limite_semanal") return v.message.replace("Limite da semana atingido", "O aluno atingiu o limite da semana");
+  return v.message;
+}
+
 /** Verificação feita DENTRO da transação (memória e função SQL fazem a mesma conta). */
 export function atomicCheck(i: {
   seats: number; capacity: number; duplicate: boolean;
@@ -244,6 +255,18 @@ export const canCancel = (now: Clock, date: string, time: string) => !isClosed(n
 
 /** "Faltou" só pode ser marcado a partir do início da aula. */
 export const canMarkAbsent = (now: Clock, date: string, time: string) => hasStarted(now, date, time);
+
+/* ---------- presença confirmada ---------- */
+
+/** Presença confirmada = check-in "reservado" com attendedAt preenchido. */
+export const isAttended = (r: Pick<Reservation, "status" | "attendedAt">) => r.status === "reservado" && !!r.attendedAt;
+
+/** Check-ins "reservado" que ainda faltam confirmar (quem está com falta, abonada, cancelado ou removido fica de fora). */
+export const awaitingAttendance = <T extends Pick<Reservation, "status" | "attendedAt">>(list: T[]) =>
+  list.filter((r) => r.status === "reservado" && !r.attendedAt);
+
+/** A presença só pode ser confirmada a partir do início da aula (aulas de dias anteriores também). */
+export const canConfirmPresence = (now: Clock, date: string, time: string) => hasStarted(now, date, time);
 
 export const STATUS_LABEL: Record<ReservationStatus, string> = {
   reservado: "Check-in feito", faltou: "Faltou", falta_abonada: "Falta abonada", cancelado: "Cancelado", removido: "Removido",

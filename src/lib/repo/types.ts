@@ -59,6 +59,10 @@ export interface Repo {
   createReservation(r: BookRequest): Promise<BookResult>;
   /** troca o status só se o atual estiver em `from`; devolve false se outro acesso mudou antes */
   changeReservationStatus(id: string, from: ReservationStatus[], to: ReservationStatus): Promise<boolean>;
+  /** confirma a presença: só em check-in "reservado" ainda sem confirmação; devolve false se não for o caso */
+  confirmAttendance(id: string, by: string): Promise<boolean>;
+  /** desfaz a presença: só em check-in "reservado" com presença confirmada; devolve false se não for o caso */
+  undoAttendance(id: string): Promise<boolean>;
 
   addAudit(a: Omit<AuditEntry, "id" | "at">): Promise<void>;
   listAudit(limit?: number): Promise<AuditEntry[]>;

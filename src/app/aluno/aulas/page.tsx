@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CloseDetailsButton } from "@/components/CloseDetailsButton";
 import { MemberTabs } from "@/components/MemberTabs";
 import { Flash, PageTitle } from "@/components/ui";
 import { BOOKING, PLAN_BOOKING } from "@/config/booking";
@@ -107,10 +108,17 @@ export default async function Aulas({ searchParams }: { searchParams: Promise<{ 
                 <div className="flex max-w-full flex-col items-end gap-1.5 text-right">
                   {mine && <span className={`badge ${mine.status === "faltou" ? "b-overdue" : "b-ok"}`}>{STATUS_LABEL[mine.status]}</span>}
                   {mine && cancelable && (
-                    <form action={cancelarAula}>
-                      <input type="hidden" name="aluno" value={s.id} /><input type="hidden" name="dia" value={dia} /><input type="hidden" name="reserva" value={mine.id} />
-                      <button className="btn btn-ghost btn-sm">Cancelar check-in</button>
-                    </form>
+                    <details className="flex flex-col items-end">
+                      <summary className="btn btn-ghost btn-sm max-md:min-h-11 cursor-pointer list-none">Cancelar check-in</summary>
+                      <form action={cancelarAula} className="b-soon mt-2 max-w-[16rem] rounded-md p-3 text-left text-xs">
+                        <input type="hidden" name="aluno" value={s.id} /><input type="hidden" name="dia" value={dia} /><input type="hidden" name="reserva" value={mine.id} />
+                        <p>Cancelar o check-in das <strong>{cls.time}</strong>?</p>
+                        <div className="mt-2 flex flex-wrap gap-3">
+                          <button className="btn btn-danger btn-sm max-md:min-h-11">Sim, cancelar</button>
+                          <CloseDetailsButton>Voltar</CloseDetailsButton>
+                        </div>
+                      </form>
+                    </details>
                   )}
                   {mine?.status === "reservado" && !cancelable && <span className="max-w-[16rem] text-xs text-muted">Encerrada: só a recepção pode remover.</span>}
                   {!mine && block && <span className="max-w-[16rem] text-sm font-semibold text-muted">{block}</span>}

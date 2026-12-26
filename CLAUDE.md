@@ -1,12 +1,35 @@
 # Arena Jungle — site + área do aluno + admin
 
+> Leia também `docs/TAREFAS.md` (pendências e histórico) antes de começar. Se este arquivo divergir do código, vale o código (é o que está em produção): avise.
+
+## Produção e cuidado
+- Site **em uso por alunos reais**: https://www.arenajunglecross.com.br (Netlify publica a cada push na `main`; plano Free, cada deploy de produção gasta créditos)
+- Toda alteração é testada antes em localhost, **sempre em todos os cenários**. Fluxo do dono: modo demo → backup → SQL no Supabase → publicar → teste real (sem projeto de teste separado)
+- **Atenção:** o `.env.local` aponta para o Supabase de **produção**. Antes de qualquer teste, **lembrar o dono** de comentar as 3 variáveis do Supabase (modo demo) e confirmar que o site abriu em modo demo
+- Supabase no plano Free, sem backup automático: fazer backup antes de qualquer migração. Nunca reexecutar migração já aplicada
+
+## Como trabalhar com o dono do projeto
+- Português do Brasil, respostas objetivas
+- Claude no chat: discute, planeja e escreve o prompt. Agente do VS Code: implementa
+- Configuração e publicação: um passo por vez, esperando o "ok"
+- Commit, tag e push: **somente o dono faz**. Uma branch por assunto (`feat/...`), um commit, `git merge --ff-only` na `main`, tag (`assunto-v1`)
+- Durante os testes o agente não faz build, commit, tag nem push; não instala dependências; não mexe em `.env.local` nem em `docs/referencia*`
+- Cenários de teste: o agente os deixa **prontos nos dados do modo demo** e **o dono testa**. O agente não testa no navegador, salvo pedido (demora muito)
+- `next.config.ts` existe só para testar no celular (`allowedDevOrigins`): não vai para o Git (ignorado em `.git/info/exclude`). Se o projeto precisar de configuração real do Next, tirar dessa lista
+- Comandos de terminal: **um por bloco de código**, separados para copiar e colar; não encadear com `&&`
+- Formato do pedido: Tarefa (versão N) · Antes de escrever código · O que fazer · O que NÃO fazer · Garantia de que nada quebrou · AO TERMINAR, PARE e informe
+- Em conflito entre o pedido e o código, parar e perguntar
+- Nunca pedir nem registrar senhas, chaves ou dados de alunos
+
 ## Stack
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · Supabase (Postgres) · Vitest
+
+Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` antes de escrever código.
 
 ## Comandos
 - `npm run dev` — local (porta 3000). Sem variáveis do Supabase roda em MODO DEMO (dados fictícios em memória)
 - `npm run typecheck` e `npm test` — DEVEM passar antes de qualquer commit
-- `npm run build` — deve passar antes de finalizar uma tarefa
+- `npm run build` — deve passar antes de publicar (o agente não roda build durante os testes)
 - No Windows, rode os testes pelo PowerShell: pelo Git Bash o Vitest pode falhar com `reading 'config'`
 - Produção sem Supabase só abre o login demo com `ALLOW_DEMO=1` (nunca em produção real)
 
@@ -22,9 +45,28 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · Supabase (Pos
 - Duplicidade = mesmo nome + mesmo WhatsApp de cobrança
 - Semestral é mensal (`cycleMonths = 1`) com `loyaltyMonths = 6`
 - Auditoria grava só ids, nunca nome ou e-mail de aluno
-- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003. Quem aplica no banco é o dono do projeto
+- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003 → 0004 (reservas) → 0005 (presença), todas já aplicadas. Quem aplica no banco é o dono do projeto
 - Regras da planilha: `docs/HANDOFF_SITE_Arena_Jungle.md` (o formulário do site não pergunta parentesco)
 - Textos/contatos do site público ficam em `src/config/site.ts` (marcadores [PREENCHER])
+
+## Login
+- E-mail e senha. "Primeiro acesso" e "Esqueci minha senha" enviam e-mail para criar a senha (`/auth/definir-senha`), via Resend no Supabase. `/auth/callback` atende links antigos
+- Admin = e-mails em `ADMIN_EMAILS` (tem prioridade). Aluno = e-mail do cadastro com data de entrada. Pagador também entra
+- `src/proxy.ts` renova a sessão
+- Perfis existentes: admin e aluno (o responsável usa a área do aluno)
+
+## Check-in de aulas
+- Configuração em `src/config/booking.ts`, regras em `src/lib/booking.ts`, reserva atômica pela função SQL `book_class`
+- 12 vagas por aula; hoje e amanhã (amanhã abre às 21:00, Manaus); fecha 5 min antes; 1 check-in por dia
+- Limite semanal: 3X = 3, 5X = 5, Kids = 2, Adapt+ = 2. Jungle Aulão não conta e vale para todos
+- Bloqueia a partir do 6º dia de atraso; inativo sempre bloqueado
+
+## Menores
+- Todo menor é cadastrado por um responsável. 4 a 10 anos: turma Kids. 11 a 17: treinam com os adultos
+- O código manda todo menor de 18 para KIDS. O dono decidiu não tratar isso agora: não mexer sem pedido
+
+## Marca
+- Não há afiliação à CrossFit: escrever só "Cross Training"
 
 ## Design
 - Paleta dos logos: oliva #4C5A3A, areia #D9C7A2, amarelo #F5B500, preto. Tokens em `globals.css` (tema via `data-theme`)

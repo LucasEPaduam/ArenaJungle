@@ -1,7 +1,7 @@
 import "server-only";
 import { BOOKING, PLAN_BOOKING } from "../config/booking";
 import {
-  canCancel, canMarkAbsent, evaluateBooking, findClass, firstBlock, nowManaus, seatsTaken, weekRange, WEEKLY_EXEMPT,
+  awaitingAttendance, canCancel, canConfirmPresence, canMarkAbsent, evaluateBooking, findClass, firstBlock, nowManaus, seatsTaken, staffMessage, weekRange, WEEKLY_EXEMPT,
   type BookFailure, type Reservation, type ReservationOrigin, type ReservationStatus,
 } from "./booking";
 import { appNow } from "./clock";
@@ -58,7 +58,7 @@ export async function reserveClass(i: ReserveInput): Promise<BookingOutcome> {
 
   const studentId = i.studentId || null;
   const guest = (i.guestName ?? "").trim().slice(0, 80);
-  if (!studentId && !guest) return { ok: false, message: "Informe o nome do visitante." };
+  if (!studentId && !guest) return { ok: false, message: "Escolha um aluno ou informe um visitante." };
 
   const sameClass = await r.listReservations({ from: cls.date, to: cls.date });
   const seats = seatsTaken(sameClass, cls.date, cls.time);
@@ -84,7 +84,7 @@ export async function reserveClass(i: ReserveInput): Promise<BookingOutcome> {
   const soft = violations.filter((v) => v.soft);
   if (soft.length && !(i.actor === "admin" && i.force))
     return i.actor === "admin"
-      ? { ok: false, needsConfirm: true, message: soft.map((v) => v.message).join(" ") }
+      ? { ok: false, needsConfirm: true, message: soft.map(staffMessage).join(" ") }
       : { ok: false, message: firstBlock(soft)! };
 
   const ignore = i.actor === "admin" && !!i.force;
@@ -122,6 +122,38 @@ const ADMIN_CHANGES = {
 
 export type AdminChange = keyof typeof ADMIN_CHANGES;
 export const isAdminChange = (value: string): value is AdminChange => Object.hasOwn(ADMIN_CHANGES, value);
+
+const NOT_STARTED = "Só é possível confirmar presença a partir do início da aula.";
+
+/** Confirma a presença de um check-in (só "reservado"), a partir do início da aula; vale para aulas de dias anteriores. */
+export async function confirmPresence(reservation: Reservation, actorLabel: string): Promise<BookingOutcome> {
+  if (!canConfirmPresence(bookingClock(), reservation.classDate, reservation.classTime)) return { ok: false, message: NOT_STARTED };
+  if (!(await repo().confirmAttendance(reservation.id, actorLabel))) return { ok: false, message: CHANGED };
+  await repo().addAudit({ actor: actorLabel, action: "reserva.presenca_confirmada", detail: reservation.id });
+  return { ok: true, message: "Presença confirmada." };
+}
+
+export async function undoPresence(reservation: Reservation, actorLabel: string): Promise<BookingOutcome> {
+  if (!(await repo().undoAttendance(reservation.id))) return { ok: false, message: CHANGED };
+  await repo().addAudit({ actor: actorLabel, action: "reserva.presenca_desfeita", detail: reservation.id });
+  return { ok: true, message: "Presença desfeita." };
+}
+
+/** Confirma todos os "reservado" da aula que ainda faltam; quem está com falta (ou abonada) fica de fora. */
+export async function confirmAllPresence(date: string, time: string, actorLabel: string): Promise<BookingOutcome> {
+  if (!findClass(date, time)) return { ok: false, message: "Aula inexistente." };
+  if (!canConfirmPresence(bookingClock(), date, time)) return { ok: false, message: NOT_STARTED };
+  const r = repo();
+  const pending = awaitingAttendance((await r.listReservations({ from: date, to: date })).filter((x) => x.classTime === time));
+  let done = 0;
+  for (const x of pending) {
+    if (!(await r.confirmAttendance(x.id, actorLabel))) continue;
+    await r.addAudit({ actor: actorLabel, action: "reserva.presenca_confirmada", detail: x.id });
+    done++;
+  }
+  if (!done) return { ok: false, message: "Não há check-ins para confirmar nesta aula." };
+  return { ok: true, message: done === 1 ? "1 presença confirmada." : `${done} presenças confirmadas.` };
+}
 
 /** Ações do admin sobre um check-in. */
 export async function adminChange(reservation: Reservation, change: AdminChange, actorLabel: string): Promise<BookingOutcome> {

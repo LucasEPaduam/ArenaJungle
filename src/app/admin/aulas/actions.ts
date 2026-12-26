@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { flash } from "@/components/ui";
-import { adminChange, isAdminChange, reserveClass } from "@/lib/bookingService";
+import { adminChange, confirmAllPresence, confirmPresence, isAdminChange, reserveClass, undoPresence } from "@/lib/bookingService";
 import { isValidISO } from "@/lib/dates";
 import { repo } from "@/lib/repo";
 import { requireAdmin } from "@/lib/session";
@@ -35,6 +35,29 @@ export async function incluirNaAula(fd: FormData) {
   redirect(flash(back(date, time), "erro", out.message));
 }
 
+/** Confirma ("confirmar") ou desfaz ("desfazer") a presença de um check-in. */
+export async function presencaReserva(fd: FormData) {
+  const admin = await requireAdmin();
+  const date = dateOf(fd);
+  const mode = txt(fd, "acao");
+  if (!date || (mode !== "confirmar" && mode !== "desfazer")) redirect("/admin/aulas");
+  const reservation = await repo().getReservation(txt(fd, "reserva"));
+  if (!reservation) redirect(flash(`/admin/aulas?data=${date}`, "erro", "Check-in não encontrado."));
+  const out = mode === "confirmar" ? await confirmPresence(reservation, admin.email) : await undoPresence(reservation, admin.email);
+  revalidatePath("/admin/aulas");
+  redirect(flash(back(reservation.classDate, reservation.classTime), out.ok ? "ok" : "erro", out.message));
+}
+
+export async function confirmarTodos(fd: FormData) {
+  const admin = await requireAdmin();
+  const date = dateOf(fd);
+  const time = txt(fd, "hora");
+  if (!date) redirect("/admin/aulas");
+  const out = await confirmAllPresence(date, time, admin.email);
+  revalidatePath("/admin/aulas");
+  redirect(flash(back(date, time), out.ok ? "ok" : "erro", out.message));
+}
+
 export async function alterarReserva(fd: FormData) {
   const admin = await requireAdmin();
   const date = dateOf(fd);
@@ -42,8 +65,8 @@ export async function alterarReserva(fd: FormData) {
   if (!date || !isAdminChange(change)) redirect("/admin/aulas");
   const reservation = await repo().getReservation(txt(fd, "reserva"));
   if (!reservation) redirect(flash(`/admin/aulas?data=${date}`, "erro", "Check-in não encontrado."));
-  // abonar só com o botão de confirmação
-  if (change === "abonar" && txt(fd, "confirmar") !== "1") redirect(back(reservation.classDate, reservation.classTime));
+  // abonar e remover só com o botão de confirmação
+  if ((change === "abonar" || change === "remover") && txt(fd, "confirmar") !== "1") redirect(back(reservation.classDate, reservation.classTime));
   const out = await adminChange(reservation, change, admin.email);
   revalidatePath("/admin/aulas");
   redirect(flash(back(reservation.classDate, reservation.classTime), out.ok ? "ok" : "erro", out.message));

@@ -156,7 +156,17 @@ export const supabaseRepo: Repo = {
     return { ok: true, reservation: (await this.getReservation(out.id!))! };
   },
   async changeReservationStatus(id, from, to) {
-    const data = check(await db().from("reservations").update({ status: to, updated_at: new Date().toISOString() }).eq("id", id).in("status", from).select("id"));
+    // qualquer mudança de status limpa a presença confirmada (colunas da migração 0005)
+    const data = check(await db().from("reservations").update({ status: to, attended_at: null, attended_by: null, updated_at: new Date().toISOString() }).eq("id", id).in("status", from).select("id"));
+    return (data?.length ?? 0) > 0;
+  },
+  async confirmAttendance(id, by) {
+    const at = new Date().toISOString();
+    const data = check(await db().from("reservations").update({ attended_at: at, attended_by: by, updated_at: at }).eq("id", id).eq("status", "reservado").is("attended_at", null).select("id"));
+    return (data?.length ?? 0) > 0;
+  },
+  async undoAttendance(id) {
+    const data = check(await db().from("reservations").update({ attended_at: null, attended_by: null, updated_at: new Date().toISOString() }).eq("id", id).eq("status", "reservado").not("attended_at", "is", null).select("id"));
     return (data?.length ?? 0) > 0;
   },
 
