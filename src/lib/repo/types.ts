@@ -1,6 +1,6 @@
 import type { BookRequest, BookResult, Reservation, ReservationStatus } from "../booking";
 import type {
-  AuditEntry, Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
+  AuditEntry, Coach, Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
 } from "../types";
 
 /** Contrato de acesso a dados. Há duas implementações: memória (modo demo) e Supabase. */
@@ -63,6 +63,12 @@ export interface Repo {
   confirmAttendance(id: string, by: string): Promise<boolean>;
   /** desfaz a presença: só em check-in "reservado" com presença confirmada; devolve false se não for o caso */
   undoAttendance(id: string): Promise<boolean>;
+
+  listCoaches(): Promise<Coach[]>;
+  /** e-mail já em minúsculas; vazio não casa com ninguém */
+  findCoachByEmail(email: string): Promise<Coach | null>;
+  createCoach(c: Pick<Coach, "name" | "email">): Promise<Coach>;
+  deleteCoach(id: string): Promise<void>;
 
   addAudit(a: Omit<AuditEntry, "id" | "at">): Promise<void>;
   listAudit(limit?: number): Promise<AuditEntry[]>;

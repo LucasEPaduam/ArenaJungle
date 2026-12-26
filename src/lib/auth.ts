@@ -8,9 +8,10 @@ import type { Student } from "./types";
 
 export type Session =
   | { role: "admin"; email: string; name: string }
+  | { role: "coach"; email: string; name: string; coachId: string }
   | ({ role: "student"; email: string } & StudentAccess);
 
-type Lookup = Pick<Repo, "findStudentByEmail" | "findPayersByEmail" | "listStudents">;
+type Lookup = Pick<Repo, "findStudentByEmail" | "findPayersByEmail" | "listStudents" | "findCoachByEmail">;
 
 /** Aluno (pelo próprio e-mail) e/ou responsável (pelo e-mail do pagador). */
 export async function studentSession(email: string, own: Student | null, r: Lookup): Promise<Session | null> {
@@ -20,15 +21,30 @@ export async function studentSession(email: string, own: Student | null, r: Look
   return access ? { role: "student", email, ...access } : null;
 }
 
-/** Que acesso um e-mail (já em minúsculas) tem. null = nenhum. */
+/** Coach pelo e-mail. Se a tabela não existir (migração 0006) ou a consulta falhar, ninguém é coach e o login segue. */
+async function coachSession(email: string, r: Lookup): Promise<Session | null> {
+  try {
+    const coach = await r.findCoachByEmail(email);
+    return coach ? { role: "coach", email, name: coach.name, coachId: coach.id } : null;
+  } catch {
+    console.error("[coach] não foi possível consultar os coaches");
+    return null;
+  }
+}
+
+/** Que acesso um e-mail (já em minúsculas) tem. null = nenhum. Prioridade: admin, coach, aluno/responsável. */
 export async function identify(email: string, admins: string[], r: Lookup): Promise<Session | null> {
   if (!email) return null;
   if (admins.includes(email)) return { role: "admin", email, name: "Equipe Arena" };
+  const coach = await coachSession(email, r);
+  if (coach) return coach;
   // Pré-cadastro (sem entrada confirmada) ainda não tem acesso à área do aluno.
   return studentSession(email, await r.findStudentByEmail(email), r);
 }
 
 export const NO_ACCESS_MESSAGE = "Não encontramos uma matrícula ativa para este e-mail. Fale com a recepção.";
+
+const HOME: Record<Session["role"], string> = { admin: "/admin", coach: "/coach", student: "/aluno" };
 
 /**
  * Para onde vai quem acabou de entrar. Sem acesso: com login feito (e-mail sem matrícula ativa) volta ao login com o aviso;
@@ -36,7 +52,7 @@ export const NO_ACCESS_MESSAGE = "Não encontramos uma matrícula ativa para est
  */
 export function destinationFor(session: Pick<Session, "role"> | null, signedIn = true): string {
   if (!session) return signedIn ? "/entrar?erro=" + encodeURIComponent(NO_ACCESS_MESSAGE) : "/entrar";
-  return session.role === "admin" ? "/admin" : "/aluno";
+  return HOME[session.role];
 }
 
 export const normalizeEmail = (value: unknown) => String(value ?? "").trim().toLowerCase();

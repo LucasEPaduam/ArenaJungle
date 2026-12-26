@@ -3,10 +3,12 @@ import { resolvePlanChangeAction, resolvePrivacyAction } from "../actions";
 import { Flash, PageTitle } from "@/components/ui";
 import { formatBR } from "@/lib/dates";
 import { repo } from "@/lib/repo";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata = { title: "Solicitações" };
 
 export default async function Solicitacoes({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const r = repo();
   const [changes, privacy, students] = await Promise.all([r.listPlanChanges(), r.listPrivacyRequests(), r.listStudents()]);

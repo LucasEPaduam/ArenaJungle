@@ -10,7 +10,6 @@ Teste em localhost: o `.env.local` aponta para produção, então usar modo demo
 
 ## Novas funções (discutir antes de implementar)
 
-- [ ] **Perfil Coach** (pedido do dono do box): vê só a aba Aulas; confirma check-ins e marca faltas. A forma de confirmar o check-in ainda será discutida
 - [ ] **Suspender check-ins** (feriado, recesso, aula cancelada). Em aberto: dia, aula ou período? Check-ins já feitos são cancelados? Há mensagem ao aluno? Exige migração
 - [ ] **Simulador de taxas de cartão**: só para os donos terem noção do desconto, sem mudar o registro de pagamentos. Detalhar na etapa
 
@@ -23,7 +22,7 @@ Ordem entre elas: a definir.
 - [x] 1. Confirmação de presença pelo admin (migração 0005 aplicada em 26/12) — tag `presenca-v1`
 - [ ] 2. Contagem mensal: aluno vê só a própria; admin vê a de todos
 - [ ] 3. Ranking só para o admin: geral e por categoria (3X, 5X, Kids, Adapt+)
-- [ ] 4. Perfil Coach (até lá, o admin confirma)
+- [x] 4. Perfil Coach
 
 Regras: só presença confirmada conta; Jungle Aulão conta; nada anterior a 01/01/2027 conta.
 Ordem: testar tudo em modo demo, fazer backup, aplicar o SQL no Supabase, publicar e fazer o teste real.
@@ -32,6 +31,12 @@ Ordem: testar tudo em modo demo, fazer backup, aplicar o SQL no Supabase, public
 
 - [x] `presenca-v1`: botão de recusar no abono e no "Incluir mesmo assim" (com o nome), confirmação ao remover e ao cancelar, mensagens para a equipe
 - [ ] Para depois: indicar vencido/inativo na lista de alunos; avisar quando aluno e visitante forem preenchidos; mensagem de resultado dentro da aula
+
+## Perfil Coach (entregue em 26/12, tag `coach-v1`)
+
+- [x] Tela "Coaches" no admin (tabela nova, migração 0006). Admin mantém tudo o que faz hoje
+- [x] Coach: só Aulas, de hoje e do dia de aula anterior; confirma, desfaz, marca e desmarca falta; inclui visitante e aluno sem restrição
+- [x] Coach não abona, não remove, não força inclusão; vê só nomes e planos. Coach não treina como aluno
 
 ## Outras pendências
 
@@ -71,6 +76,7 @@ Ordem: testar tudo em modo demo, fazer backup, aplicar o SQL no Supabase, public
 | 06/12 | `contato-v1` | Contato do rodapé e endereço no mapa |
 | 06/12 | `pwa-v1` | PWA instalável (sem offline nem push) e ajuste do `/painel` |
 | 26/12 | `presenca-v1` | Confirmação de presença, confirmações mais claras no check-in, migração 0005 |
+| 26/12 | `coach-v1` | Perfil Coach e tela Coaches, migração 0006 |
 | — | — | Domínio próprio com HTTPS e envio de e-mail pelo Resend |
 
 ## Decisões e descartes

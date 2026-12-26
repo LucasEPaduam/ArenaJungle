@@ -3,11 +3,13 @@ import { createStudentAction } from "../../actions";
 import { PayerFields } from "@/components/PayerFields";
 import { Flash, PageTitle } from "@/components/ui";
 import { loadBase } from "@/lib/services";
+import { requireAdmin } from "@/lib/session";
 import { CHANNELS, PAYMENT_METHODS } from "@/lib/types";
 
 export const metadata = { title: "Novo aluno" };
 
 export default async function NovoAluno({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const { r, plans } = await loadBase();
   const payers = await r.listPayers();

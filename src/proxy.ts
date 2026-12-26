@@ -32,5 +32,5 @@ export async function proxy(request: NextRequest) {
 
 /** Apenas as áreas logadas: a landing page, o cadastro e os arquivos estáticos ficam de fora. */
 export const config = {
-  matcher: ["/admin/:path*", "/aluno/:path*", "/painel", "/auth/definir-senha"],
+  matcher: ["/admin/:path*", "/aluno/:path*", "/coach/:path*", "/painel", "/auth/definir-senha"],
 };

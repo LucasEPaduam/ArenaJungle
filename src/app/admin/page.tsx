@@ -4,6 +4,7 @@ import { collector } from "@/lib/collect";
 import { formatBR } from "@/lib/dates";
 import { billingPhone, dashboard, firstName, payerName } from "@/lib/rules";
 import { loadAdminData } from "@/lib/services";
+import { requireAdmin } from "@/lib/session";
 import { brl } from "@/lib/validators";
 
 const FILTERS = [
@@ -11,6 +12,7 @@ const FILTERS = [
 ] as const;
 
 export default async function Clientes({ searchParams }: { searchParams: Promise<{ q?: string; f?: string; ok?: string; erro?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const { rows, settings, today, payersById } = await loadAdminData();
   const collect = collector(rows, payersById, settings);

@@ -4,12 +4,14 @@ import { PaymentForm } from "@/components/PaymentForm";
 import { Flash, PageTitle, Stat } from "@/components/ui";
 import { formatBR, monthKey } from "@/lib/dates";
 import { loadAdminData } from "@/lib/services";
+import { requireAdmin } from "@/lib/session";
 import { PAYMENT_METHODS } from "@/lib/types";
 import { brl } from "@/lib/validators";
 
 export const metadata = { title: "Entradas" };
 
 export default async function Entradas({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const { students, payments, today } = await loadAdminData();
   const names = new Map(students.map((s) => [s.id, s.name]));

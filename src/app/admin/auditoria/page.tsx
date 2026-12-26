@@ -1,9 +1,11 @@
 import { PageTitle } from "@/components/ui";
 import { repo } from "@/lib/repo";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata = { title: "Auditoria" };
 
 export default async function Auditoria() {
+  await requireAdmin();
   const log = await repo().listAudit(200);
   return (
     <>

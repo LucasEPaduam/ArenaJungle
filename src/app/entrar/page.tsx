@@ -18,6 +18,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   const payers = demo
     ? (await repo().listPayers()).filter((p) => p.email && students.some((s) => s.payerId === p.id) && !students.some((s) => s.email === p.email))
     : [];
+  const coach = demo ? (await repo().listCoaches())[0] : undefined;
 
   return (
     <>
@@ -42,6 +43,12 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
                 <input type="hidden" name="who" value="admin" />
                 <button className="btn btn-primary w-full">Entrar como administrador</button>
               </form>
+              {coach && (
+                <form action={demoLogin}>
+                  <input type="hidden" name="who" value={`coach:${coach.id}`} />
+                  <button className="btn btn-ghost w-full">Entrar como coach</button>
+                </form>
+              )}
               <form action={demoLogin} className="space-y-2">
                 <label className="label" htmlFor="who">Ou entrar como aluno ou responsável</label>
                 <select id="who" name="who" className="input" defaultValue={students[0]?.id}>

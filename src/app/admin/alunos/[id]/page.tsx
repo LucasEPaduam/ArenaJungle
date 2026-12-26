@@ -8,12 +8,14 @@ import { collector } from "@/lib/collect";
 import { formatBR } from "@/lib/dates";
 import { billingPhone, firstName, ownPayers } from "@/lib/rules";
 import { loadAdminData } from "@/lib/services";
+import { requireAdmin } from "@/lib/session";
 import { CHANNELS, PAYMENT_METHODS } from "@/lib/types";
 import { brl } from "@/lib/validators";
 
 export const metadata = { title: "Aluno" };
 
 export default async function AlunoDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erro?: string }> }) {
+  await requireAdmin();
   const { id } = await params;
   const sp = await searchParams;
   const { r, plans, settings, today, rows, students, payers, payersById } = await loadAdminData();

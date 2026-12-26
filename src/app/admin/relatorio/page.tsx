@@ -1,6 +1,7 @@
 import { PageTitle, Stat } from "@/components/ui";
 import { report } from "@/lib/rules";
 import { loadAdminData } from "@/lib/services";
+import { requireAdmin } from "@/lib/session";
 import { CHANNELS } from "@/lib/types";
 import { brl } from "@/lib/validators";
 
@@ -22,6 +23,7 @@ function Bars({ items, money = false }: { items: { label: string; value: number 
 }
 
 export default async function Relatorio() {
+  await requireAdmin();
   const { rows, payments, plans, today } = await loadAdminData();
   const rep = report(rows, payments, today);
   const max = Math.max(1, ...rep.months.map((m) => m.total));

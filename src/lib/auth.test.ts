@@ -18,6 +18,7 @@ const repo = {
   findStudentByEmail: async (e: string) => students.find((s) => s.email === e) ?? null,
   findPayersByEmail: async (e: string) => payers.filter((p) => p.email === e),
   listStudents: async () => students,
+  findCoachByEmail: async () => null,
 };
 const admins = ["dono@x.com"];
 

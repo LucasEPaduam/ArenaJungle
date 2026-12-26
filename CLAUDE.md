@@ -45,7 +45,7 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - Duplicidade = mesmo nome + mesmo WhatsApp de cobrança
 - Semestral é mensal (`cycleMonths = 1`) com `loyaltyMonths = 6`
 - Auditoria grava só ids, nunca nome ou e-mail de aluno
-- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003 → 0004 (reservas) → 0005 (presença), todas já aplicadas. Quem aplica no banco é o dono do projeto
+- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003 → 0004 (reservas) → 0005 (presença) → 0006 (coaches), todas já aplicadas. Quem aplica no banco é o dono do projeto
 - Regras da planilha: `docs/HANDOFF_SITE_Arena_Jungle.md` (o formulário do site não pergunta parentesco)
 - Textos/contatos do site público ficam em `src/config/site.ts` (marcadores [PREENCHER])
 
@@ -53,7 +53,9 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - E-mail e senha. "Primeiro acesso" e "Esqueci minha senha" enviam e-mail para criar a senha (`/auth/definir-senha`), via Resend no Supabase. `/auth/callback` atende links antigos
 - Admin = e-mails em `ADMIN_EMAILS` (tem prioridade). Aluno = e-mail do cadastro com data de entrada. Pagador também entra
 - `src/proxy.ts` renova a sessão
-- Perfis existentes: admin e aluno (o responsável usa a área do aluno)
+- Perfis: admin, coach e aluno (o responsável usa a área do aluno). Prioridade no login: admin > coach > aluno
+- Coaches são cadastrados em Admin → Coaches (tabela `coaches`). `/coach` mostra só Aulas, com nomes e planos; altera hoje e o dia de aula anterior; não abona, não remove e não força inclusão (`lib/coach.ts`, `lib/coachService.ts`)
+- Toda página e ação confere o perfil no servidor (`requireAdmin` / `requireCoach` / `requireStudent`)
 
 ## Check-in de aulas
 - Configuração em `src/config/booking.ts`, regras em `src/lib/booking.ts`, reserva atômica pela função SQL `book_class`

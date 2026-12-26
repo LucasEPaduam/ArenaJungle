@@ -3,6 +3,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { PageTitle } from "@/components/ui";
 import { formatBR } from "@/lib/dates";
 import { repo } from "@/lib/repo";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata = { title: "Cadastro online" };
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 const BADGE = { OK: "b-ok", DUPLICADO: "b-soon", ERRO: "b-overdue" } as const;
 
 export default async function Cadastros() {
+  await requireAdmin();
   const logs = await repo().listRegistrations();
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const link = `${site}/cadastro`;

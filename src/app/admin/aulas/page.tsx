@@ -8,11 +8,13 @@ import { bookingAvailable, bookingClock } from "@/lib/bookingService";
 import { simulatedLabel } from "@/lib/clock";
 import { addDays, formatBR, isValidISO } from "@/lib/dates";
 import { repo } from "@/lib/repo";
+import { requireAdmin } from "@/lib/session";
 import { alterarReserva, confirmarTodos, incluirNaAula, presencaReserva } from "./actions";
 
 export const metadata = { title: "Aulas" };
 
 export default async function AdminAulas({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string; data?: string; abrir?: string; aviso?: string; cs?: string; cg?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const now = bookingClock();
   const simulated = simulatedLabel();

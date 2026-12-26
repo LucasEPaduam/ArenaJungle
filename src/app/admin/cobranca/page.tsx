@@ -5,11 +5,13 @@ import { collectGroup } from "@/lib/collect";
 import { formatBR } from "@/lib/dates";
 import { billingGroups } from "@/lib/rules";
 import { loadAdminData } from "@/lib/services";
+import { requireAdmin } from "@/lib/session";
 import { brl } from "@/lib/validators";
 
 export const metadata = { title: "Cobrança" };
 
 export default async function Cobranca() {
+  await requireAdmin();
   const { rows, settings, payersById } = await loadAdminData();
   const ativos = rows.filter((r) => r.d.situation === "ATIVO" && r.d.daysLeft !== null);
   const hoje = ativos.filter((r) => r.d.daysLeft === 0).length;

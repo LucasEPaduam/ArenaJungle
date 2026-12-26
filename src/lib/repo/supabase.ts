@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { weekRange, type BookFailure, type Reservation } from "../booking";
 import { DEFAULT_SETTINGS } from "../defaults";
 import { planDeletion } from "../rules";
-import type { Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Settings, Student, StudentPrivate } from "../types";
+import type { Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Coach, Settings, Student, StudentPrivate } from "../types";
 import type { Repo } from "./types";
 
 /**
@@ -169,6 +169,19 @@ export const supabaseRepo: Repo = {
     const data = check(await db().from("reservations").update({ attended_at: null, attended_by: null, updated_at: new Date().toISOString() }).eq("id", id).eq("status", "reservado").not("attended_at", "is", null).select("id"));
     return (data?.length ?? 0) > 0;
   },
+
+  async listCoaches() { return rows<Coach>(check(await db().from("coaches").select("*").order("name"))); },
+  async findCoachByEmail(email) {
+    const wanted = email.trim().toLowerCase();
+    if (!wanted) return null;
+    // a tabela só aceita e-mail em minúsculas (migração 0006): basta a igualdade
+    const r = check(await db().from("coaches").select("*").eq("email", wanted).maybeSingle());
+    return r ? fromRow<Coach>(r) : null;
+  },
+  async createCoach(c) {
+    return fromRow<Coach>(check(await db().from("coaches").insert(toRow({ ...c, email: c.email.toLowerCase() })).select().single())!);
+  },
+  async deleteCoach(id) { check(await db().from("coaches").delete().eq("id", id)); },
 
   async addAudit(a) { check(await db().from("audit_log").insert(toRow(a))); },
   async listAudit(limit = 200) { return rows<AuditEntry>(check(await db().from("audit_log").select("*").order("at", { ascending: false }).limit(limit))); },

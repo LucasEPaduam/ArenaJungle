@@ -4,10 +4,12 @@ import { collector } from "@/lib/collect";
 import { formatBR } from "@/lib/dates";
 import { billingPhone, payerName } from "@/lib/rules";
 import { loadAdminData } from "@/lib/services";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata = { title: "Inativos" };
 
 export default async function Inativos() {
+  await requireAdmin();
   const { rows, settings, payersById } = await loadAdminData();
   const collect = collector(rows, payersById, settings);
   const list = rows.filter((r) => r.d.situation === "INATIVO").sort((a, b) => (a.d.due ?? "").localeCompare(b.d.due ?? ""));

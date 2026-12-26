@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
 import { resolveStudentId } from "./access";
-import { identify, studentSession, type Session } from "./auth";
+import { destinationFor, identify, studentSession, type Session } from "./auth";
 import { isSupabaseConfigured, repo } from "./repo";
 
 export type { Session };
@@ -40,6 +40,11 @@ export async function getSession(): Promise<Session | null> {
     if (!demoAllowed()) return null;
     const v = (await cookies()).get(DEMO_COOKIE)?.value;
     if (v === "admin") return { role: "admin", email: "admin@demo", name: "Equipe Arena (demo)" };
+    if (v?.startsWith("coach:")) {
+      // conferido a cada acesso: coach removido perde a entrada na hora
+      const c = (await repo().listCoaches()).find((x) => x.id === v.slice(6));
+      return c ? { role: "coach", email: c.email, name: c.name, coachId: c.id } : null;
+    }
     if (v?.startsWith("student:")) {
       const s = await repo().getStudent(v.slice(8));
       if (s) return studentSession(s.email, s, repo());
@@ -59,13 +64,20 @@ export async function getSession(): Promise<Session | null> {
 export async function requireAdmin() {
   const s = await getSession();
   if (!s) redirect("/entrar");
-  if (s.role !== "admin") redirect("/aluno");
+  if (s.role !== "admin") redirect(destinationFor(s));
+  return s;
+}
+
+export async function requireCoach() {
+  const s = await getSession();
+  if (!s) redirect("/entrar");
+  if (s.role !== "coach") redirect(destinationFor(s));
   return s;
 }
 
 export async function requireStudent() {
   const s = await getSession();
   if (!s) redirect("/entrar");
-  if (s.role !== "student") redirect("/admin");
+  if (s.role !== "student") redirect(destinationFor(s));
   return s;
 }

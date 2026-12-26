@@ -146,6 +146,15 @@ export interface PrivacyRequest {
   createdAt: string;
 }
 
+/** Professor que cuida só das presenças (não treina como aluno). */
+export interface Coach {
+  id: string;
+  name: string;
+  /** sempre em minúsculas */
+  email: string;
+  createdAt: string;
+}
+
 export interface AuditEntry {
   id: string;
   at: string;

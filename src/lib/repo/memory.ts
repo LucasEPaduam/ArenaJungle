@@ -8,7 +8,7 @@ import { addDays, addMonths, monthLabel, todayISO } from "../dates";
 import { DEFAULT_PLANS, DEFAULT_SETTINGS } from "../defaults";
 import { planCharge, planDeletion } from "../rules";
 import type {
-  AuditEntry, Channel, Payer, PayerPrivate, Payment, PaymentMethod, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
+  AuditEntry, Channel, Coach, Payer, PayerPrivate, Payment, PaymentMethod, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
 } from "../types";
 import type { Repo } from "./types";
 
@@ -27,6 +27,7 @@ interface Db {
   privacy: PrivacyRequest[];
   audit: AuditEntry[];
   reservations: Reservation[];
+  coaches: Coach[];
 }
 
 const blank = (): Omit<Student, "id" | "name" | "whatsapp" | "email" | "planId" | "channel"> => ({
@@ -42,6 +43,7 @@ function seed(): Db {
     plans: structuredClone(DEFAULT_PLANS),
     settings: { ...structuredClone(DEFAULT_SETTINGS), pixKey: "pix@arenajungle.exemplo", pixQrUrl: "" },
     students: [], priv: [], payers: [], payerPriv: [], payments: [], registrations: [], planChanges: [], privacy: [], audit: [], reservations: [],
+    coaches: [{ id: uid(), name: "Coach Demo", email: "coach@exemplo.com", createdAt: new Date().toISOString() }],
   };
   const planMap = new Map(db.plans.map((p) => [p.id, p]));
   let n = 0;
@@ -330,6 +332,15 @@ export const memoryRepo: Repo = {
     r.updatedAt = new Date().toISOString();
     return true;
   },
+
+  async listCoaches() { return sortBy(db().coaches, (c) => c.name); },
+  async findCoachByEmail(email) { return (email && db().coaches.find((c) => c.email === email.toLowerCase())) || null; },
+  async createCoach(c) {
+    const coach: Coach = { ...c, email: c.email.toLowerCase(), id: uid(), createdAt: new Date().toISOString() };
+    db().coaches.push(coach);
+    return coach;
+  },
+  async deleteCoach(id) { db().coaches = db().coaches.filter((c) => c.id !== id); },
 
   async addAudit(a) { db().audit.push({ ...a, id: uid(), at: new Date().toISOString() }); },
   async listAudit(limit = 200) { return [...db().audit].reverse().slice(0, limit); },

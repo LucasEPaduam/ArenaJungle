@@ -2,10 +2,12 @@ import { savePlansAction, saveSettingsAction } from "../actions";
 import { Flash, PageTitle } from "@/components/ui";
 import { MESSAGE_LABEL, MESSAGE_KEY, type MessageType } from "@/lib/rules";
 import { loadBase } from "@/lib/services";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata = { title: "Configurações" };
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const { plans, settings: s } = await loadBase();
   const N = (label: string, name: string, value: number, step = "1") => (
