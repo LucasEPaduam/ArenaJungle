@@ -25,6 +25,9 @@ export const SITE = {
   trialMessage: "Olá! Quero agendar uma aula experimental na Arena Jungle.",
 } as const;
 
+/** Abertura da página inicial (components/Splash.tsx). Desligada; troque para true para religar. */
+export const SPLASH_ENABLED = false;
+
 /** Endereço em duas linhas (rua / cidade, estado e CEP), montado a partir de SITE. */
 const addressCut = SITE.address.lastIndexOf(", ");
 export const ADDRESS_LINES = [

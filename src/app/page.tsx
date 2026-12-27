@@ -1,6 +1,6 @@
 import { getImageProps } from "next/image";
 import Link from "next/link";
-import { ADDRESS_LINES, BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, TESTIMONIALS, WA, type SlotCode } from "@/config/site";
+import { ADDRESS_LINES, BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, SPLASH_ENABLED, TESTIMONIALS, WA, type SlotCode } from "@/config/site";
 import { Logo } from "@/components/Logo";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { gymJsonLd, jsonLdScript, siteOrigin } from "@/lib/seo";
@@ -77,7 +77,7 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(gymJsonLd(siteOrigin())) }} />
-      <Splash />
+      {SPLASH_ENABLED && <Splash />}
       <SiteHeader />
       <main id="top">
         {/* HERO */}
