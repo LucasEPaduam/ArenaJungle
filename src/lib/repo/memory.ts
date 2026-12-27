@@ -2,13 +2,15 @@
  * Repositório em memória para o MODO DEMO (sem Supabase configurado).
  * Os dados são fictícios, gerados em relação a "hoje", e somem ao reiniciar o servidor.
  */
+import { CLOSURE_PRESETS } from "../../config/booking";
+import { closureFor } from "../closures";
 import { atomicCheck, classesOn, occupiesSeat, usedBetween, usedInWeek, type Reservation } from "../booking";
 import { appNow } from "../clock";
 import { addDays, addMonths, monthLabel, todayISO } from "../dates";
 import { DEFAULT_PLANS, DEFAULT_SETTINGS } from "../defaults";
 import { planCharge, planDeletion } from "../rules";
 import type {
-  AuditEntry, Channel, Coach, Payer, PayerPrivate, Payment, PaymentMethod, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
+  AuditEntry, Channel, Closure, Coach, Payer, PayerPrivate, Payment, PaymentMethod, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
 } from "../types";
 import type { Repo } from "./types";
 
@@ -28,6 +30,7 @@ interface Db {
   audit: AuditEntry[];
   reservations: Reservation[];
   coaches: Coach[];
+  closures: Closure[];
 }
 
 const blank = (): Omit<Student, "id" | "name" | "whatsapp" | "email" | "planId" | "channel"> => ({
@@ -37,12 +40,26 @@ const blank = (): Omit<Student, "id" | "name" | "whatsapp" | "email" | "planId" 
   imageConsent: true,
 });
 
+/**
+ * Fechamentos de exemplo, em datas FIXAS (os futuros e os dos últimos 7 dias):
+ * sexta 01/01/2027 o dia inteiro e segunda 04/01/2027 só as aulas das 18:00 e 19:00.
+ */
+function demoClosures(today: string): Closure[] {
+  const createdAt = new Date().toISOString();
+  const [holiday, , maintenance] = CLOSURE_PRESETS;
+  return [
+    { id: uid(), startDate: "2027-01-01", endDate: "2027-01-01", times: null, message: holiday.text, createdAt },
+    { id: uid(), startDate: "2027-01-04", endDate: "2027-01-04", times: ["18:00", "19:00"], message: maintenance.text, createdAt },
+  ].filter((c) => c.endDate >= addDays(today, -7)); // um fechamento recente ainda conta (dia anterior do coach)
+}
+
 function seed(): Db {
   const today = todayISO(appNow());
   const db: Db = {
     plans: structuredClone(DEFAULT_PLANS),
     settings: { ...structuredClone(DEFAULT_SETTINGS), pixKey: "pix@arenajungle.exemplo", pixQrUrl: "" },
     students: [], priv: [], payers: [], payerPriv: [], payments: [], registrations: [], planChanges: [], privacy: [], audit: [], reservations: [],
+    closures: demoClosures(today),
     coaches: [{ id: uid(), name: "Coach Demo", email: "coach@exemplo.com", createdAt: new Date().toISOString() }],
   };
   const planMap = new Map(db.plans.map((p) => [p.id, p]));
@@ -148,19 +165,36 @@ function seedReservations(db: Db, today: string) {
   const students = (date: string, cls: Cls | undefined, names: string[], status: Reservation["status"] = "reservado", extra: Extra = {}) => {
     if (cls) for (const n of names) put(date, cls, { studentId: student(n).id }, status, extra);
   };
-  const cross = (date: string) => classesOn(date).filter((c) => c.modality === "Cross Training");
+  // aulas fechadas não recebem check-ins de exemplo (só os cancelados, no fim)
+  const open = (date: string) => classesOn(date).filter((c) => !closureFor(db.closures, date, c.time));
+  const cross = (date: string) => open(date).filter((c) => c.modality === "Cross Training");
+
+  // cancelados pelos fechamentos de exemplo: lista com WhatsApp na tela Fechamentos
+  const closed = (closure: Closure, time: string, who: { studentId?: string; guest?: string }) => {
+    const cls = classesOn(closure.startDate).find((c) => c.time === time);
+    if (!cls) return;
+    put(closure.startDate, cls, who, "cancelado", { origin: "aluno" });
+    db.reservations.at(-1)!.closureId = closure.id;
+  };
+  for (const c of db.closures) {
+    if (c.times) {
+      closed(c, "18:00", { studentId: student("Rafael Souza").id });
+      closed(c, "18:00", { studentId: student("Lia Souza").id }); // dependente: WhatsApp do pagador
+      closed(c, "19:00", { guest: "Visitante demo" });
+    } else closed(c, "07:15", { studentId: student("Camila Rocha").id });
+  }
 
   // hoje (sábado só tem o aulão: fica com vagas; domingo não tem aula)
   const todays = cross(today);
-  const toConfirm = todays.length ? todays.at(-1) : classesOn(today)[0];
+  const toConfirm = todays.length ? todays.at(-1) : open(today)[0];
   if (todays.length) guests(today, todays.at(-2), 12);
   students(today, toConfirm, ["Diego Ramos", "Aline Nogueira", "Gustavo Braga", "Thiago Lima", "Juliana Prado"]);
   guests(today, toConfirm, 2);
 
   // próximo dia com aula (ainda não iniciada): domingo não tem aula
   let next = addDays(today, 1);
-  while (!classesOn(next).length) next = addDays(next, 1);
-  const [first, second] = classesOn(next);
+  while (!open(next).length) next = addDays(next, 1);
+  const [first, second] = open(next);
   guests(next, first, second ? 12 : 7);
   students(next, second, ["Fernanda Dias", "Marta Souza"]);
   guests(next, second, 5);
@@ -329,6 +363,27 @@ export const memoryRepo: Repo = {
     if (!r || r.status !== "reservado" || !r.attendedAt) return false;
     r.attendedAt = null;
     r.attendedBy = null;
+    r.updatedAt = new Date().toISOString();
+    return true;
+  },
+
+  async closuresAvailable() { return true; },
+  async listClosures() { return sortBy(db().closures, (c) => c.startDate).map((c) => ({ ...c })); },
+  async createClosure(c) {
+    const closure: Closure = { ...c, id: uid(), createdAt: new Date().toISOString() };
+    db().closures.push(closure);
+    return { ...closure };
+  },
+  async updateClosureMessage(id, message) {
+    const c = db().closures.find((x) => x.id === id);
+    if (c) c.message = message;
+  },
+  async deleteClosure(id) { db().closures = db().closures.filter((c) => c.id !== id); },
+  async cancelForClosure(reservationId, closureId) {
+    const r = db().reservations.find((x) => x.id === reservationId);
+    if (!r || r.status !== "reservado" || r.attendedAt) return false;
+    r.status = "cancelado";
+    r.closureId = closureId;
     r.updatedAt = new Date().toISOString();
     return true;
   },

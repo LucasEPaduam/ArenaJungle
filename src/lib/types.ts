@@ -51,6 +51,8 @@ export interface Settings {
   pixQrUrl: string;
   /** pagar um aluno aplica o pagamento aos demais do mesmo pagador que vencem junto */
   familyPayment: boolean;
+  /** com quantos dias de antecedência o aluno vê o aviso de fechamento (0 = sem aviso antecipado) */
+  closureNoticeDays: number;
   messages: Record<MessageKey, string>;
 }
 
@@ -143,6 +145,17 @@ export interface PrivacyRequest {
   kind: PrivacyKind;
   message: string;
   status: "PENDENTE" | "ATENDIDO";
+  createdAt: string;
+}
+
+/** Box fechado: um dia ou período, o dia inteiro ou só algumas aulas. */
+export interface Closure {
+  id: string;
+  startDate: string; // yyyy-mm-dd
+  endDate: string; // yyyy-mm-dd (igual ao início quando é um dia só)
+  /** horários fechados (HH:MM); null = dia inteiro */
+  times: string[] | null;
+  message: string;
   createdAt: string;
 }
 

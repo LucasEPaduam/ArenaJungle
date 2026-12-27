@@ -28,6 +28,8 @@ export interface Reservation {
   /** presença confirmada pela equipe (só com status "reservado"); ausente/nulo = não confirmada */
   attendedAt?: string | null;
   attendedBy?: string | null;
+  /** cancelado porque o box fechou (id do fechamento; fica mesmo depois de reaberto) */
+  closureId?: string | null;
 }
 
 export interface ClassSlot {

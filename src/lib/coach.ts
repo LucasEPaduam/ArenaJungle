@@ -2,18 +2,21 @@
  * Regras do perfil COACH. Funções PURAS: o que ele pode mudar, em quais dias, e quem pode virar coach.
  */
 import { classesOn } from "./booking";
+import { isDayClosed } from "./closures";
 import { addDays } from "./dates";
 import type { Repo } from "./repo/types";
+import type { Closure } from "./types";
 
-/** Último dia anterior a `today` que tem aula na grade. */
-export function previousClassDay(today: string): string {
+/** Último dia anterior a `today` que tem aula na grade e não ficou totalmente fechado. */
+export function previousClassDay(today: string, closures: Closure[] = []): string {
   let day = addDays(today, -1);
-  while (!classesOn(day).length) day = addDays(day, -1);
+  while (!classesOn(day).length || isDayClosed(closures, day)) day = addDays(day, -1);
   return day;
 }
 
 /** O coach só altera hoje e o último dia anterior com aula. */
-export const coachCanChangeDate = (today: string, date: string) => date === today || date === previousClassDay(today);
+export const coachCanChangeDate = (today: string, date: string, closures: Closure[] = []) =>
+  date === today || date === previousClassDay(today, closures);
 
 /** Mudanças de status que o coach pode fazer: marcar e desmarcar falta. Abonar e remover são só do admin. */
 export const COACH_CHANGES = ["faltou", "presente"] as const;

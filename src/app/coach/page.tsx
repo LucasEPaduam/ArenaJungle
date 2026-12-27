@@ -5,6 +5,7 @@ import { SCHEDULE } from "@/config/site";
 import { awaitingAttendance, canMarkAbsent, classesOn, isAttended, occupiesSeat, seatsTaken, STATUS_LABEL, weekdayIndex } from "@/lib/booking";
 import { bookingAvailable, bookingClock } from "@/lib/bookingService";
 import { simulatedLabel } from "@/lib/clock";
+import { closureFor } from "@/lib/closures";
 import { previousClassDay } from "@/lib/coach";
 import { formatBR } from "@/lib/dates";
 import { repo } from "@/lib/repo";
@@ -19,7 +20,8 @@ export default async function CoachAulas({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const now = bookingClock();
   const simulated = simulatedLabel();
-  const previous = previousClassDay(now.date);
+  const closures = await repo().listClosures();
+  const previous = previousClassDay(now.date, closures);
   // qualquer outra data na URL cai em hoje
   const date = sp.data === previous ? previous : now.date;
   const dayName = (iso: string) => SCHEDULE.days[weekdayIndex(iso)] ?? "Dom";
@@ -69,7 +71,8 @@ export default async function CoachAulas({ searchParams }: { searchParams: Promi
             const started = canMarkAbsent(now, cls.date, cls.time);
             const full = seats >= BOOKING.capacity;
             const missing = awaitingAttendance(list).length;
-            const warn = sp.aviso && sp.abrir === cls.time;
+            const closed = closureFor(closures, cls.date, cls.time);
+            const warn = !closed && sp.aviso && sp.abrir === cls.time;
             return (
               <li key={cls.time}>
                 <details className="card" open={sp.abrir === cls.time}>
@@ -80,10 +83,13 @@ export default async function CoachAulas({ searchParams }: { searchParams: Promi
                     </span>
                     <span className="flex flex-wrap items-center gap-2">
                       {started && missing > 0 && <span className="badge b-soon">{missing === 1 ? "falta confirmar 1" : `faltam confirmar ${missing}`}</span>}
-                      <span className={`badge ${full ? "b-overdue" : "b-ok"}`}>{seats} de {BOOKING.capacity}{full ? " · cheia" : ""}</span>
+                      {closed
+                        ? <span className="badge b-inactive">Fechada</span>
+                        : <span className={`badge ${full ? "b-overdue" : "b-ok"}`}>{seats} de {BOOKING.capacity}{full ? " · cheia" : ""}</span>}
                     </span>
                   </summary>
                   <div className="border-t border-line p-4">
+                    {closed && <p className="b-inactive mb-3 break-words rounded-md p-3 text-sm">Aula fechada: {closed.message}</p>}
                     {active.length === 0 ? (
                       <p className="text-sm text-muted">Nenhum check-in.</p>
                     ) : (
@@ -137,7 +143,7 @@ export default async function CoachAulas({ searchParams }: { searchParams: Promi
                       </div>
                     )}
 
-                    <form action={incluir} className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    {!closed && <form action={incluir} className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                       <input type="hidden" name="data" value={date} /><input type="hidden" name="hora" value={cls.time} />
                       <div>
                         <label className="label" htmlFor={`aluno-${cls.time}`}>Aluno cadastrado</label>
@@ -151,7 +157,7 @@ export default async function CoachAulas({ searchParams }: { searchParams: Promi
                         <input id={`visit-${cls.time}`} name="visitante" className="input" maxLength={80} placeholder="Só o nome" />
                       </div>
                       <button className="btn btn-olive min-h-11" disabled={full} title={full ? "Turma cheia" : undefined}>{full ? "Turma cheia" : "Incluir"}</button>
-                    </form>
+                    </form>}
                   </div>
                 </details>
               </li>

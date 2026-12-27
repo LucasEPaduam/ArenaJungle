@@ -148,6 +148,38 @@ body {
     linear-gradient(160deg, color-mix(in srgb, var(--olive) 70%, #000) 0%, color-mix(in srgb, var(--olive) 35%, var(--surface-2)) 100%);
 }
 
+/* Lousa da selva (components/Lousa.tsx): as mesmas cores nos dois temas. */
+.lousa {
+  --lousa-bg: #10261a;
+  --lousa-leaf: #6b7d52;
+  --bamboo: #b59a5b;
+  --bamboo-dark: #6e592f;
+  position: relative; padding: 11px; border-radius: 16px; overflow: hidden;
+  /* bambu: os nós a cada 58px sobre o brilho do colmo */
+  background:
+    repeating-linear-gradient(90deg, transparent 0 54px, var(--bamboo-dark) 54px 56px, var(--sand) 56px 58px),
+    repeating-linear-gradient(0deg, transparent 0 54px, var(--bamboo-dark) 54px 56px, var(--sand) 56px 58px),
+    var(--bamboo);
+  box-shadow: inset 0 0 0 2px var(--bamboo-dark), inset 0 0 8px rgb(0 0 0 / 0.35);
+}
+.lousa-board {
+  position: relative; overflow: hidden; border-radius: 8px; border: 2px solid var(--bamboo-dark);
+  padding: 3.25rem 1.25rem 1.25rem; text-align: center; color: var(--sand);
+  font-family: "Gochi Hand", "Comic Sans MS", cursive; font-size: 1.25rem; line-height: 1.35; overflow-wrap: anywhere;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.07), transparent 55%),
+    var(--lousa-bg);
+}
+.lousa-title { color: var(--brand); font-size: clamp(1.75rem, 1.2rem + 3vw, 2.5rem); line-height: 1.1; }
+.lousa-leaves { position: absolute; width: 90px; height: 80px; pointer-events: none; }
+.lousa-tl { top: -6px; left: -6px; }
+.lousa-br { bottom: -6px; right: -6px; transform: rotate(180deg); }
+.lousa-eyes { display: block; width: 84px; height: auto; margin: 1rem auto 0; }
+.lousa-small { padding: 7px; }
+.lousa-small .lousa-board { padding: 0.75rem 0.75rem 0.75rem 3rem; font-size: 1.05rem; text-align: left; }
+.lousa-small .lousa-title { font-size: 1.35rem; }
+.lousa-small .lousa-leaves { width: 56px; height: 50px; }
+
 /* Grade de horários da página inicial (cartão sempre escuro) */
 .grade { --grade-green: #7bd648; @apply overflow-hidden rounded-xl border border-line; background: var(--bg); }
 .grade-scroll { overflow-x: auto; }

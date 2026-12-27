@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CloseDetailsButton } from "@/components/CloseDetailsButton";
+import { Lousa } from "@/components/Lousa";
 import { MemberTabs } from "@/components/MemberTabs";
 import { Flash, PageTitle } from "@/components/ui";
 import { BOOKING, PLAN_BOOKING } from "@/config/booking";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/booking";
 import { bookingAvailable, bookingClock } from "@/lib/bookingService";
 import { simulatedLabel } from "@/lib/clock";
+import { closureFor, closureLabel, closuresOn, isDayClosed, upcomingClosures } from "@/lib/closures";
 import { addDays, formatBR } from "@/lib/dates";
 import { buildRows, firstName } from "@/lib/rules";
 import { loadBase } from "@/lib/services";
@@ -52,6 +54,15 @@ export default async function Aulas({ searchParams }: { searchParams: Promise<{ 
       </>
     );
 
+  // lousa no lugar dos horários: domingo ou dia totalmente fechado (vale para amanhã mesmo antes da abertura)
+  const closures = await r.listClosures();
+  const sunday = !classesOn(date).length;
+  const dayClosed = isDayClosed(closures, date);
+  const shown = dayClosed ? closuresOn(closures, date) : [];
+  const notices = upcomingClosures(closures, now.date, settings.closureNoticeDays).filter((c) => !shown.includes(c));
+  // "amanhã abre às 21:00" só quando amanhã vai ter aula
+  const tomorrowHasClass = classesOn(tomorrow).length > 0 && !isDayClosed(closures, tomorrow);
+
   // com amanhã fechado, o contador mostra a semana atual
   const weekDate = hidden ? now.date : date;
   const week = weekRange(weekDate);
@@ -71,6 +82,13 @@ export default async function Aulas({ searchParams }: { searchParams: Promise<{ 
       {header}
       <Flash ok={sp.ok} erro={sp.erro} />
       <MemberTabs members={family.map((m) => m.student)} selected={s.id} path="/aluno/aulas" />
+      {notices.length > 0 && (
+        <div className="mb-4 space-y-2">
+          {notices.map((c) => (
+            <Lousa key={c.id} small role="note" title={closureLabel(c)}><p>{c.message}</p></Lousa>
+          ))}
+        </div>
+      )}
       <nav aria-label="Dia" className="mb-4 flex gap-2">
         {tab("hoje", "Hoje", now.date)}
         {tab("amanha", "Amanhã", tomorrow)}
@@ -85,15 +103,37 @@ export default async function Aulas({ searchParams }: { searchParams: Promise<{ 
         </p>
       )}
 
-      {!tomorrowOpen && !hidden && <p className="mb-4 text-sm text-muted">{OPENS_LATER}</p>}
+      {!tomorrowOpen && !hidden && tomorrowHasClass && <p className="mb-4 text-sm text-muted">{OPENS_LATER}</p>}
 
-      {hidden ? (
+      {sunday ? (
+        <Lousa title="Domingo é dia de descanso"><p>A selva também dorme. Até segunda!</p></Lousa>
+      ) : dayClosed ? (
+        <Lousa title="Box fechado">
+          {[...new Set(shown.map((c) => c.message))].map((m) => <p key={m} className="mt-2">{m}</p>)}
+        </Lousa>
+      ) : hidden ? (
         <p role="status" className="card p-6 text-sm font-semibold">{OPENS_LATER}</p>
       ) : classes.length === 0 ? (
         <p className="card p-6 text-sm text-muted">Não há aulas do seu plano {dia === "hoje" ? "hoje" : "amanhã"}.</p>
       ) : (
         <ul className="space-y-3">
           {classes.map((cls) => {
+            const closed = closureFor(closures, cls.date, cls.time);
+            if (closed)
+              return (
+                <li key={cls.time} className="card">
+                  <details>
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4">
+                      <span className="opacity-50">
+                        <span className="h-display block text-3xl leading-none">{cls.time}</span>
+                        <span className="mt-1 block text-sm font-semibold">{cls.modality}</span>
+                      </span>
+                      <span className="badge b-inactive">Fechada</span>
+                    </summary>
+                    <p className="break-words border-t border-line p-4 text-sm">{closed.message}</p>
+                  </details>
+                </li>
+              );
             const seats = seatsTaken(sameDay, cls.date, cls.time);
             const mine = own.find((x) => x.classDate === cls.date && x.classTime === cls.time && occupiesSeat(x));
             const cancelable = mine?.status === "reservado" && canCancel(now, cls.date, cls.time);

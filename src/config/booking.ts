@@ -23,6 +23,16 @@ export const BOOKING = {
   overdueGraceDays: 5,
 } as const;
 
+/** Textos prontos da tela Fechamentos: preenchem a mensagem, que o admin pode editar. */
+export const CLOSURE_PRESETS: { label: string; text: string }[] = [
+  { label: "Feriado", text: "Feriado: o box estará fechado. Bom descanso e até a volta!" },
+  { label: "Recesso", text: "Recesso do box: estamos recarregando as energias. Voltamos em breve!" },
+  { label: "Manutenção", text: "Manutenção no box: estamos cuidando da nossa selva. Já já voltamos!" },
+];
+export const CLOSURE_MESSAGE_MAX = 200;
+/** maior período de um fechamento, em dias */
+export const CLOSURE_MAX_DAYS = 92;
+
 /** Nome de cada código da grade (SCHEDULE em site.ts). 0 = sem aula. */
 export const MODALITY_NAME: Record<ModalityCode, string> = {
   1: "Cross Training",

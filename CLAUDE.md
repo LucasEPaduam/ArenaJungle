@@ -45,7 +45,7 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - Duplicidade = mesmo nome + mesmo WhatsApp de cobrança
 - Semestral é mensal (`cycleMonths = 1`) com `loyaltyMonths = 6`
 - Auditoria grava só ids, nunca nome ou e-mail de aluno
-- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003 → 0004 (reservas) → 0005 (presença) → 0006 (coaches), todas já aplicadas. Quem aplica no banco é o dono do projeto
+- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003 → 0004 (reservas) → 0005 (presença) → 0006 (coaches) → 0007 (fechamentos), todas já aplicadas. Quem aplica no banco é o dono do projeto
 - Regras da planilha: `docs/HANDOFF_SITE_Arena_Jungle.md` (o formulário do site não pergunta parentesco)
 - Textos/contatos do site público ficam em `src/config/site.ts` (marcadores [PREENCHER])
 
@@ -62,6 +62,8 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - 12 vagas por aula; hoje e amanhã (amanhã abre às 21:00, Manaus); fecha 5 min antes; 1 check-in por dia
 - Limite semanal: 3X = 3, 5X = 5, Kids = 2, Adapt+ = 2. Jungle Aulão não conta e vale para todos
 - Bloqueia a partir do 6º dia de atraso; inativo sempre bloqueado
+- Fechamentos (Admin → Fechamentos, só admin; tabela `closures`): dia, período ou aulas. Aula fechada bloqueia todos os perfis e cancela os check-ins sem presença; "Reabrir" apaga o fechamento e não restaura check-ins (`lib/closures.ts`, `lib/closureService.ts`)
+- Feriados não são automáticos: o admin cadastra. Domingo mostra a lousa de descanso (`components/Lousa.tsx`)
 
 ## Menores
 - Todo menor é cadastrado por um responsável. 4 a 10 anos: turma Kids. 11 a 17: treinam com os adultos

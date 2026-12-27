@@ -1,6 +1,6 @@
 import type { BookRequest, BookResult, Reservation, ReservationStatus } from "../booking";
 import type {
-  AuditEntry, Coach, Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
+  AuditEntry, Closure, Coach, Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
 } from "../types";
 
 /** Contrato de acesso a dados. Há duas implementações: memória (modo demo) e Supabase. */
@@ -63,6 +63,16 @@ export interface Repo {
   confirmAttendance(id: string, by: string): Promise<boolean>;
   /** desfaz a presença: só em check-in "reservado" com presença confirmada; devolve false se não for o caso */
   undoAttendance(id: string): Promise<boolean>;
+
+  /** a tabela de fechamentos existe (migração 0007)? */
+  closuresAvailable(): Promise<boolean>;
+  /** por data inicial; sem a tabela, devolve lista vazia */
+  listClosures(): Promise<Closure[]>;
+  createClosure(c: Omit<Closure, "id" | "createdAt">): Promise<Closure>;
+  updateClosureMessage(id: string, message: string): Promise<void>;
+  deleteClosure(id: string): Promise<void>;
+  /** cancela por fechamento: só check-in "reservado" sem presença confirmada */
+  cancelForClosure(reservationId: string, closureId: string): Promise<boolean>;
 
   listCoaches(): Promise<Coach[]>;
   /** e-mail já em minúsculas; vazio não casa com ninguém */

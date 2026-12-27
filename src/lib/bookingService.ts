@@ -5,6 +5,7 @@ import {
   type BookFailure, type Reservation, type ReservationOrigin, type ReservationStatus,
 } from "./booking";
 import { appNow } from "./clock";
+import { closureFor } from "./closures";
 import { repo } from "./repo";
 import { computeStudent } from "./rules";
 import { loadBase } from "./services";
@@ -60,6 +61,10 @@ export async function reserveClass(i: ReserveInput): Promise<BookingOutcome> {
   const guest = (i.guestName ?? "").trim().slice(0, 80);
   if (!studentId && !guest) return { ok: false, message: "Escolha um aluno ou informe um visitante." };
 
+  // box fechado vale para todos, e nenhum perfil força
+  const closedBy = closureFor(await r.listClosures(), cls.date, cls.time);
+  if (closedBy) return { ok: false, message: `Aula fechada: ${closedBy.message}` };
+
   const sameClass = await r.listReservations({ from: cls.date, to: cls.date });
   const seats = seatsTaken(sameClass, cls.date, cls.time);
 
@@ -97,6 +102,12 @@ export async function reserveClass(i: ReserveInput): Promise<BookingOutcome> {
     weeklyExempt: WEEKLY_EXEMPT,
   });
   if (!result.ok) return { ok: false, message: FAILURE[result.code] };
+  // o box pode ter fechado enquanto o check-in era gravado (book_class não conhece fechamentos)
+  const late = closureFor(await r.listClosures(), cls.date, cls.time);
+  if (late) {
+    await r.cancelForClosure(result.reservation.id, late.id);
+    return { ok: false, message: `Aula fechada: ${late.message}` };
+  }
   await r.addAudit({ actor: i.actorLabel, action: "reserva.criada", detail: result.reservation.id });
   return { ok: true, message: "Check-in feito!" };
 }

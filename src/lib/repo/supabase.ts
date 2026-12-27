@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { weekRange, type BookFailure, type Reservation } from "../booking";
 import { DEFAULT_SETTINGS } from "../defaults";
 import { planDeletion } from "../rules";
-import type { Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Coach, Settings, Student, StudentPrivate } from "../types";
+import type { Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Closure, Coach, Settings, Student, StudentPrivate } from "../types";
 import type { Repo } from "./types";
 
 /**
@@ -167,6 +167,23 @@ export const supabaseRepo: Repo = {
   },
   async undoAttendance(id) {
     const data = check(await db().from("reservations").update({ attended_at: null, attended_by: null, updated_at: new Date().toISOString() }).eq("id", id).eq("status", "reservado").not("attended_at", "is", null).select("id"));
+    return (data?.length ?? 0) > 0;
+  },
+
+  async closuresAvailable() {
+    return !(await db().from("closures").select("id").limit(1)).error;
+  },
+  async listClosures() {
+    const res = await db().from("closures").select("*").order("start_date");
+    // só a falta da tabela (migração 0007 não aplicada) vira lista vazia; outro erro não libera aula fechada
+    if (res.error && ["42P01", "PGRST205"].includes(res.error.code)) return [];
+    return rows<Closure>(check(res));
+  },
+  async createClosure(c) { return fromRow<Closure>(check(await db().from("closures").insert(toRow(c)).select().single())!); },
+  async updateClosureMessage(id, message) { check(await db().from("closures").update({ message }).eq("id", id)); },
+  async deleteClosure(id) { check(await db().from("closures").delete().eq("id", id)); },
+  async cancelForClosure(reservationId, closureId) {
+    const data = check(await db().from("reservations").update({ status: "cancelado", closure_id: closureId, updated_at: new Date().toISOString() }).eq("id", reservationId).eq("status", "reservado").is("attended_at", null).select("id"));
     return (data?.length ?? 0) > 0;
   },
 

@@ -6,6 +6,7 @@ import { SCHEDULE } from "@/config/site";
 import { awaitingAttendance, canMarkAbsent, classesOn, isAttended, occupiesSeat, seatsTaken, STATUS_LABEL, weekdayIndex } from "@/lib/booking";
 import { bookingAvailable, bookingClock } from "@/lib/bookingService";
 import { simulatedLabel } from "@/lib/clock";
+import { closureFor } from "@/lib/closures";
 import { addDays, formatBR, isValidISO } from "@/lib/dates";
 import { repo } from "@/lib/repo";
 import { requireAdmin } from "@/lib/session";
@@ -44,7 +45,7 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
     );
 
   const r = repo();
-  const [reservations, students] = await Promise.all([r.listReservations({ from: date, to: date }), r.listStudents()]);
+  const [reservations, students, closures] = await Promise.all([r.listReservations({ from: date, to: date }), r.listStudents(), r.listClosures()]);
   const enrolled = students.filter((s) => s.entryDate).sort((a, b) => a.name.localeCompare(b.name));
   const names = new Map(students.map((s) => [s.id, s.name]));
   const classes = classesOn(date);
@@ -80,7 +81,8 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
             const started = canMarkAbsent(now, cls.date, cls.time);
             const full = seats >= BOOKING.capacity;
             const missing = awaitingAttendance(list).length;
-            const warn = sp.aviso && sp.abrir === cls.time;
+            const closed = closureFor(closures, cls.date, cls.time);
+            const warn = !closed && sp.aviso && sp.abrir === cls.time;
             return (
               <li key={cls.time}>
                 <details className="card" open={sp.abrir === cls.time}>
@@ -91,10 +93,13 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
                     </span>
                     <span className="flex flex-wrap items-center gap-2">
                       {started && missing > 0 && <span className="badge b-soon">{missing === 1 ? "falta confirmar 1" : `faltam confirmar ${missing}`}</span>}
-                      <span className={`badge ${full ? "b-overdue" : "b-ok"}`}>{seats} de {BOOKING.capacity}{full ? " · cheia" : ""}</span>
+                      {closed
+                        ? <span className="badge b-inactive">Fechada</span>
+                        : <span className={`badge ${full ? "b-overdue" : "b-ok"}`}>{seats} de {BOOKING.capacity}{full ? " · cheia" : ""}</span>}
                     </span>
                   </summary>
                   <div className="border-t border-line p-4">
+                    {closed && <p className="b-inactive mb-3 break-words rounded-md p-3 text-sm">Aula fechada: {closed.message}</p>}
                     {active.length === 0 ? (
                       <p className="text-sm text-muted">Nenhum check-in.</p>
                     ) : (
@@ -163,8 +168,8 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
                       </ul>
                       </>
                     )}
-                    {list.some((x) => x.status === "cancelado") && (
-                      <p className="mt-3 text-xs text-muted">Check-ins cancelados pelo aluno: {list.filter((x) => x.status === "cancelado").length}.</p>
+                    {list.some((x) => x.status === "cancelado" && !x.closureId) && (
+                      <p className="mt-3 text-xs text-muted">Check-ins cancelados pelo aluno: {list.filter((x) => x.status === "cancelado" && !x.closureId).length}.</p>
                     )}
 
                     {warn && (
@@ -183,7 +188,7 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
                       </div>
                     )}
 
-                    <form action={incluirNaAula} className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    {!closed && <form action={incluirNaAula} className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                       <input type="hidden" name="data" value={date} /><input type="hidden" name="hora" value={cls.time} />
                       <div>
                         <label className="label" htmlFor={`aluno-${cls.time}`}>Aluno cadastrado</label>
@@ -197,7 +202,7 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
                         <input id={`visit-${cls.time}`} name="visitante" className="input" maxLength={80} placeholder="Só o nome" />
                       </div>
                       <button className="btn btn-olive" disabled={full} title={full ? "Turma cheia" : undefined}>{full ? "Turma cheia" : "Incluir"}</button>
-                    </form>
+                    </form>}
                   </div>
                 </details>
               </li>

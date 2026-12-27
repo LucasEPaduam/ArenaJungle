@@ -10,7 +10,6 @@ Teste em localhost: o `.env.local` aponta para produção, então usar modo demo
 
 ## Novas funções (discutir antes de implementar)
 
-- [ ] **Suspender check-ins** (feriado, recesso, aula cancelada). Em aberto: dia, aula ou período? Check-ins já feitos são cancelados? Há mensagem ao aluno? Exige migração
 - [ ] **Simulador de taxas de cartão**: só para os donos terem noção do desconto, sem mudar o registro de pagamentos. Detalhar na etapa
 
 Ordem entre elas: a definir.
@@ -37,6 +36,12 @@ Ordem: testar tudo em modo demo, fazer backup, aplicar o SQL no Supabase, public
 - [x] Tela "Coaches" no admin (tabela nova, migração 0006). Admin mantém tudo o que faz hoje
 - [x] Coach: só Aulas, de hoje e do dia de aula anterior; confirma, desfaz, marca e desmarca falta; inclui visitante e aluno sem restrição
 - [x] Coach não abona, não remove, não força inclusão; vê só nomes e planos. Coach não treina como aluno
+
+## Fechamentos do box (feito, `fechamentos-v1`)
+
+- [x] Só o admin fecha: dia, período ou aulas específicas, com mensagem (prontas: Feriado, Recesso, Manutenção, ou livre)
+- [x] Check-ins afetados são cancelados e o admin vê a lista para avisar
+- [x] Lousa com tema Jungle no lugar dos horários; aviso antecipado com dias configuráveis; lousa também no domingo
 
 ## Outras pendências
 
@@ -78,6 +83,7 @@ Ordem: testar tudo em modo demo, fazer backup, aplicar o SQL no Supabase, public
 | 26/12 | `presenca-v1` | Confirmação de presença, confirmações mais claras no check-in, migração 0005 |
 | 26/12 | `coach-v1` | Perfil Coach e tela Coaches, migração 0006 |
 | — | — | Domínio próprio com HTTPS e envio de e-mail pelo Resend |
+| 27/12 | `fechamentos-v1` | Fechamentos do box com lousa Jungle, migração 0007 |
 
 ## Decisões e descartes
 
