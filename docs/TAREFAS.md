@@ -4,7 +4,7 @@ Atualizado em 27/12/2026. Atualizar a cada entrega.
 
 ## Onde paramos (27/12)
 
-`checkins-v1` (histórico de check-ins e ranking) aprovado em modo demo, **aguardando publicação e teste real**. Sem migração.
+`checkins-v1` (histórico de check-ins e ranking) publicado e testado em produção em 27/12. Sem migração. Nada em desenvolvimento.
 
 Antes de 01/01:
 - [ ] Perguntar aos donos se o box abre em 31/12 e 01/01. Se fechar, cadastrar em Admin → Fechamentos (check-in de 31/12 abre em 30/12 às 21:00)
