@@ -4,17 +4,19 @@ Atualizado em 27/12/2026. Atualizar a cada entrega.
 
 ## Onde paramos (27/12)
 
-`fechamentos-v1` publicado e testado em produção. Nada em desenvolvimento.
+`checkins-v1` (histórico de check-ins e ranking) aprovado em modo demo, **aguardando publicação e teste real**. Sem migração.
 
 Antes de 01/01:
 - [ ] Perguntar aos donos se o box abre em 31/12 e 01/01. Se fechar, cadastrar em Admin → Fechamentos (check-in de 31/12 abre em 30/12 às 21:00)
 - [ ] Cadastrar os coaches reais em Admin → Coaches
 
-Próxima função: contagem mensal (item 2 de presença) e depois o ranking (item 3).
+Próxima função: a definir (simulador de taxas de cartão está na lista).
 
 ## Prioridade (antes de novas funções)
 
 - [ ] **Segunda cópia do backup.** Feito: CSVs das tabelas com conteúdo, na pasta `Arena Jungle Docs` (ao lado do projeto, fora do Git). Estrutura do banco: `supabase/migrations`. Contas de login não estão nos CSVs
+
+- [ ] **Paginar a lista de pagamentos** (`listPayments`): vem do mais antigo ao mais novo e o Supabase devolve até 1.000 linhas; acima disso os mais recentes podem sumir do Relatório e de outras telas, sem erro. Usar `lib/repo/paginate.ts`, em branch separada
 
 Teste em localhost: o `.env.local` aponta para produção, então usar modo demo (3 variáveis do Supabase comentadas).
 
@@ -24,17 +26,23 @@ Teste em localhost: o `.env.local` aponta para produção, então usar modo demo
 
 Ordem entre elas: a definir.
 
-## Em andamento: presença confirmada e ranking (decidido em 26/12)
+## Presença confirmada e ranking (decidido em 26/12, revisto em 27/12)
 
-**Prazo:** a contagem começa em 01/01/2027. A etapa 1 precisa estar publicada antes disso.
+**Contagem a partir de 01/01/2027** (no modo demo, 01/01/2026, para testar). A equipe precisa marcar **Presente** desde o primeiro dia de aula.
 
 - [x] 1. Confirmação de presença pelo admin (migração 0005 aplicada em 26/12) — tag `presenca-v1`
-- [ ] 2. Contagem mensal: aluno vê só a própria; admin vê a de todos
-- [ ] 3. Ranking só para o admin: geral e por categoria (3X, 5X, Kids, Adapt+)
+- [x] 2. Aluno: aba "Meus check-ins", por mês, com dia, hora e modalidade — `checkins-v1`
+- [x] 3. Admin: aba "Check-ins" com ranking mensal e anual, geral e por categoria (pelo plano atual) — `checkins-v1`
 - [x] 4. Perfil Coach
 
 Regras: só presença confirmada conta; Jungle Aulão conta; nada anterior a 01/01/2027 conta.
 Ordem: testar tudo em modo demo, fazer backup, aplicar o SQL no Supabase, publicar e fazer o teste real.
+
+Depois, se os donos quiserem: lista de quem está sem treinar há alguns dias.
+
+Se o ranking anual ficar lento no fim do ano (lê todos os check-ins do ano), otimizar sem mudar a tela.
+
+Descartado: a primeira versão (tela "Presença" e cartão na tela Aulas) ficou confusa. Está em um stash local e pode ser apagada.
 
 ## Clareza da área de check-in (26/12)
 
@@ -94,6 +102,7 @@ Ordem: testar tudo em modo demo, fazer backup, aplicar o SQL no Supabase, public
 | 26/12 | `coach-v1` | Perfil Coach e tela Coaches, migração 0006 |
 | — | — | Domínio próprio com HTTPS e envio de e-mail pelo Resend |
 | 27/12 | `fechamentos-v1` | Fechamentos do box com lousa Jungle, migração 0007 |
+| 27/12 | `checkins-v1` | Histórico de check-ins do aluno e ranking mensal/anual do admin |
 
 ## Decisões e descartes
 

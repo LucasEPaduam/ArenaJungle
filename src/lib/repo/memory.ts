@@ -2,9 +2,9 @@
  * Repositório em memória para o MODO DEMO (sem Supabase configurado).
  * Os dados são fictícios, gerados em relação a "hoje", e somem ao reiniciar o servidor.
  */
-import { CLOSURE_PRESETS } from "../../config/booking";
+import { CLOSURE_PRESETS, MODALITY_NAME, PLAN_BOOKING } from "../../config/booking";
 import { closureFor } from "../closures";
-import { atomicCheck, classesOn, occupiesSeat, usedBetween, usedInWeek, type Reservation } from "../booking";
+import { atomicCheck, classesOn, occupiesSeat, usedBetween, usedInWeek, weekdayIndex, type Reservation } from "../booking";
 import { appNow } from "../clock";
 import { addDays, addMonths, monthLabel, todayISO } from "../dates";
 import { DEFAULT_PLANS, DEFAULT_SETTINGS } from "../defaults";
@@ -122,6 +122,8 @@ function seed(): Db {
   add("Enzo Souza", "KIDS", -3, 0, "PIX", { ...dep(marta), registeredAt: `${addDays(today, -7)}T14:00:00.000Z` });
   add("Lia Souza", "KIDS", -4, 0, "PIX", { ...dep(marta), registeredAt: `${addDays(today, -7)}T14:00:01.000Z` });
 
+  add("Sônia Barros", "ADAPT+", 18, 2, "PIX"); // segunda aluna Adapt+ para o ranking
+
   const pre = (name: string, planId: string, notes: string, extra: Partial<Student> = {}) => {
     const id = uid();
     db.students.push({ ...blank(), id, name, whatsapp: phone(), email: `${name.split(" ")[0].toLowerCase()}@exemplo.com`, planId, channel: "REDES SOCIAIS", notes, registeredAt: new Date().toISOString(), ...extra });
@@ -137,6 +139,63 @@ function seed(): Db {
   db.privacy.push({ id: uid(), studentId: lari.id, kind: "ACESSO", message: "Gostaria de uma cópia dos dados da minha filha.", status: "PENDENTE", createdAt: new Date().toISOString() });
   seedReservations(db, today);
   return db;
+}
+
+/**
+ * Treinos por semana em cada mês, de janeiro a novembro de 2026 (0 = mês sem treinar), nunca acima do plano.
+ * `aulao` = também vai aos sábados (Jungle Aulão não conta no limite). Lia fica sem nenhum treino.
+ */
+const HISTORY: { name: string; perWeek: string; aulao?: boolean }[] = [
+  { name: "Fernanda Dias", perWeek: "55355502555" },
+  { name: "Camila Rocha", perWeek: "33534340333", aulao: true },
+  { name: "Rafael Souza", perWeek: "23320355244" },
+  { name: "Patrícia Gomes", perWeek: "44443000000" }, // inativa
+  { name: "Gustavo Braga", perWeek: "32332313323" }, // Gustavo e Mariana empatam
+  { name: "Mariana Costa", perWeek: "32332313323" },
+  { name: "Thiago Lima", perWeek: "33203332330", aulao: true },
+  { name: "Marta Souza", perWeek: "12233203212" },
+  { name: "Enzo Souza", perWeek: "22122202222" },
+  { name: "Larissa Mendes", perWeek: "11220212112", aulao: true },
+  { name: "Eduardo Nunes", perWeek: "22212222022" },
+  { name: "Sônia Barros", perWeek: "12122021221", aulao: true },
+];
+/** presenças de dezembro, contadas de 20/12 para trás */
+const DECEMBER: [name: string, total: number][] = [
+  ["Fernanda Dias", 5], ["Gustavo Braga", 3], ["Mariana Costa", 3], ["Enzo Souza", 2], ["Eduardo Nunes", 1], ["Patrícia Gomes", 1],
+];
+/** dias preferidos, nesta ordem: seg, qua, sex, ter, qui (assim uma semana entre dois meses não passa do limite) */
+const WEEK_ORDER = [0, 2, 4, 1, 3];
+
+/**
+ * Presenças confirmadas para "Meus check-ins" e o ranking, em datas FIXAS de 2026.
+ * Só entra o que tem 7 dias ou mais (com "hoje" simulado no passado, não mexe na semana atual).
+ */
+function seedHistory(db: Db, today: string, attend: (date: string, modality: string, name: string) => void) {
+  const last = addDays(today, -7);
+  const modalityOf = (name: string) => MODALITY_NAME[PLAN_BOOKING[db.students.find((s) => s.name === name)!.planId].codes[0]];
+
+  for (const { name, perWeek, aulao } of HISTORY) {
+    const modality = modalityOf(name);
+    // 05/01/2026 é uma segunda-feira: descobre em quais dias da semana há aula da modalidade
+    const days = WEEK_ORDER.filter((day) => classesOn(addDays("2026-01-05", day)).some((c) => c.modality === modality));
+    // até sábado 28/11: a semana de 30/11 já é a de dezembro
+    for (let date = "2026-01-01"; date <= "2026-11-28" && date <= last; date = addDays(date, 1)) {
+      const times = Number(perWeek[Number(date.slice(5, 7)) - 1]);
+      const day = weekdayIndex(date);
+      if (day === 5) {
+        if (aulao && times) attend(date, MODALITY_NAME[4], name);
+      } else if (days.slice(0, times).includes(day)) attend(date, modality, name);
+    }
+  }
+
+  for (const [name, total] of DECEMBER) {
+    const modality = modalityOf(name);
+    for (let date = "2026-12-20", done = 0; done < total; date = addDays(date, -1)) {
+      if (!classesOn(date).some((c) => c.modality === modality)) continue;
+      if (date <= last) attend(date, modality, name);
+      done++;
+    }
+  }
 }
 
 /**
@@ -183,6 +242,12 @@ function seedReservations(db: Db, today: string) {
       closed(c, "19:00", { guest: "Visitante demo" });
     } else closed(c, "07:15", { studentId: student("Camila Rocha").id });
   }
+
+  seedHistory(db, today, (date, modality, name) => {
+    const classes = open(date).filter((c) => c.modality === modality);
+    const cls = classes.find((c) => c.time === "16:00") ?? classes[0];
+    students(date, cls, [name], "reservado", { attended: true });
+  });
 
   // hoje (sábado só tem o aulão: fica com vagas; domingo não tem aula)
   const todays = cross(today);

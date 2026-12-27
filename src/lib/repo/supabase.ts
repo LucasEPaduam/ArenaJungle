@@ -4,6 +4,7 @@ import { weekRange, type BookFailure, type Reservation } from "../booking";
 import { DEFAULT_SETTINGS } from "../defaults";
 import { planDeletion } from "../rules";
 import type { Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Closure, Coach, Settings, Student, StudentPrivate } from "../types";
+import { fetchAll } from "./paginate";
 import type { Repo } from "./types";
 
 /**
@@ -137,9 +138,12 @@ export const supabaseRepo: Repo = {
 
   async listReservations({ from, to, studentIds }) {
     if (studentIds && !studentIds.length) return [];
-    let q = db().from("reservations").select("*").gte("class_date", from).lte("class_date", to).order("class_date").order("class_time").order("created_at");
-    if (studentIds) q = q.in("student_id", studentIds);
-    return rows<Reservation>(check(await q));
+    // em páginas: uma resposta só traz no máximo 1.000 linhas. O "id" no fim deixa a ordem estável entre elas.
+    return fetchAll(async (first, last) => {
+      let q = db().from("reservations").select("*").gte("class_date", from).lte("class_date", to).order("class_date").order("class_time").order("created_at").order("id");
+      if (studentIds) q = q.in("student_id", studentIds);
+      return rows<Reservation>(check(await q.range(first, last)));
+    });
   },
   async getReservation(id) {
     const r = check(await db().from("reservations").select("*").eq("id", id).maybeSingle());

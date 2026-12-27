@@ -36,7 +36,7 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - Produção sem Supabase só abre o login demo com `ALLOW_DEMO=1` (nunca em produção real)
 
 ## Arquitetura (respeite)
-- `src/lib/rules.ts` = regras de negócio PURAS (vencimento, status, cobrança, pagamentos). Qualquer regra nova entra aqui COM teste em `rules.test.ts`
+- `src/lib/rules.ts` = regras de negócio PURAS (vencimento, status, cobrança, pagamentos). Regra nova entra aqui COM teste em `rules.test.ts`; regras de check-in, presença e ranking ficam em `lib/booking.ts`, com teste em `booking.test.ts`
 - `src/lib/registration.ts` = regras do cadastro online (puras, testadas)
 - `src/lib/repo/*` = acesso a dados (memory = demo, supabase = produção). Mesma interface `Repo`
 - Todo acesso a dados é no servidor; autorização em `requireAdmin()` / `requireStudent()` ANTES de tocar no repo
@@ -66,6 +66,13 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - Bloqueia a partir do 6º dia de atraso; inativo sempre bloqueado
 - Fechamentos (Admin → Fechamentos, só admin; tabela `closures`): dia, período ou aulas. Aula fechada bloqueia todos os perfis e cancela os check-ins sem presença; "Reabrir" apaga o fechamento e não restaura check-ins (`lib/closures.ts`, `lib/closureService.ts`)
 - Feriados não são automáticos: o admin cadastra. Domingo mostra a lousa de descanso (`components/Lousa.tsx`)
+
+## Histórico de check-ins e ranking
+- Treino = presença confirmada (`isAttended`). Jungle Aulão conta; visitante não
+- Início da contagem em `config/booking.ts`: Supabase 01/01/2027; demo 01/01/2026
+- Aluno: `/aluno/checkins` (a própria família). Admin: `/admin/checkins` (ranking por mês e ano; categoria pelo plano atual; empate divide a posição). Coach não acessa
+- Regras puras em `lib/booking.ts`
+- `listReservations` é paginado (`lib/repo/paginate.ts`); as outras listas ainda não
 
 ## Menores
 - Todo menor é cadastrado por um responsável. 4 a 10 anos: turma Kids. 11 a 17: treinam com os adultos

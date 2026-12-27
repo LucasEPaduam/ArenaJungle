@@ -33,6 +33,18 @@ export const CLOSURE_MESSAGE_MAX = 200;
 /** maior período de um fechamento, em dias */
 export const CLOSURE_MAX_DAYS = 92;
 
+/** A contagem de treinos começa nestes dias; nada anterior conta. O modo demo começa antes, para testar sem simular datas. */
+export const TRAINING_COUNT_START = { supabase: "2027-01-01", demo: "2026-01-01" } as const;
+
+/** Filtros do ranking, pelo plano atual (Mensal e Semestral juntos). "geral" = todos. */
+export const RANKING_FILTERS = [
+  { key: "geral", label: "Geral", plans: null },
+  { key: "3x", label: "3X", plans: ["MENSAL 3X", "SEMESTRAL 3X"] },
+  { key: "5x", label: "5X", plans: ["MENSAL 5X", "SEMESTRAL 5X"] },
+  { key: "kids", label: "Kids", plans: ["KIDS"] },
+  { key: "adapt", label: "Adapt+", plans: ["ADAPT+"] },
+] as const;
+
 /** Nome de cada código da grade (SCHEDULE em site.ts). 0 = sem aula. */
 export const MODALITY_NAME: Record<ModalityCode, string> = {
   1: "Cross Training",

@@ -12,6 +12,7 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
       nav={[
         { href: "/aluno", label: "Meu plano", exact: true },
         { href: "/aluno/aulas", label: "Aulas" },
+        { href: "/aluno/checkins", label: "Meus check-ins" },
         { href: "/aluno/historico", label: "Histórico" },
         { href: "/aluno/dados", label: "Meus dados" },
         { href: "/aluno/privacidade", label: "Privacidade" },

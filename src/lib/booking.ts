@@ -3,9 +3,9 @@
  * Sem banco e sem I/O. Os números (vagas, janela, limites) vêm de src/config/booking.ts.
  * A hora válida é sempre a do servidor, no fuso de Manaus (ver nowManaus).
  */
-import { BOOKING, MODALITY_NAME, PLAN_BOOKING } from "../config/booking";
+import { BOOKING, MODALITY_NAME, PLAN_BOOKING, RANKING_FILTERS, TRAINING_COUNT_START } from "../config/booking";
 import { SCHEDULE, type SlotCode } from "../config/site";
-import { addDays, diffDays, TZ } from "./dates";
+import { addDays, addMonths, diffDays, monthKey, TZ } from "./dates";
 import type { Situation } from "./rules";
 
 /* ---------- tipos ---------- */
@@ -269,6 +269,75 @@ export const awaitingAttendance = <T extends Pick<Reservation, "status" | "atten
 
 /** A presença só pode ser confirmada a partir do início da aula (aulas de dias anteriores também). */
 export const canConfirmPresence = (now: Clock, date: string, time: string) => hasStarted(now, date, time);
+
+/* ---------- treinos do mês e ranking (treino = presença confirmada; mês = "yyyy-mm" de classDate) ---------- */
+
+export const trainingStart = (mode: "demo" | "supabase") => TRAINING_COUNT_START[mode];
+
+export const countingStarted = (today: string, start: string) => today >= start;
+
+export const previousMonth = (month: string) => monthKey(addMonths(`${month}-01`, -1));
+export const nextMonth = (month: string) => monthKey(addMonths(`${month}-01`, 1));
+export const lastDayOfMonth = (month: string) => addDays(`${nextMonth(month)}-01`, -1);
+
+/** Mês pedido na URL; inválido, antes do início ou depois do atual cai no mês atual. */
+export function countingMonth(requested: string | undefined, today: string, start: string): string {
+  const current = monthKey(today);
+  const valid = !!requested && /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) && requested >= monthKey(start) && requested <= current;
+  return valid ? requested : current;
+}
+
+/** Ano pedido na URL; inválido, antes do ano de início ou depois do atual cai no ano atual. */
+export function countingYear(requested: string | undefined, today: string, start: string): string {
+  const current = today.slice(0, 4);
+  const valid = !!requested && /^\d{4}$/.test(requested) && requested >= start.slice(0, 4) && requested <= current;
+  return valid ? requested : current;
+}
+
+/** Treinos de alunos cadastrados no período ("yyyy-mm" ou "yyyy"). Jungle Aulão conta; visitante não. */
+export const trainingsOf = (reservations: Reservation[], period: string, start: string) =>
+  reservations.filter((r) => r.studentId && isAttended(r) && r.classDate >= start && r.classDate.startsWith(`${period}-`));
+
+/** Treinos de um aluno no período, do mais recente para o mais antigo. */
+export const studentTrainings = (reservations: Reservation[], studentId: string, period: string, start: string) =>
+  trainingsOf(reservations, period, start)
+    .filter((r) => r.studentId === studentId)
+    .sort((a, b) => `${b.classDate} ${b.classTime}`.localeCompare(`${a.classDate} ${a.classTime}`));
+
+/** Total por mês de um aluno no ano: só meses com treino, do mais recente para o mais antigo. */
+export function monthlyTotals(reservations: Reservation[], studentId: string, year: string, start: string): { month: string; total: number }[] {
+  const count = new Map<string, number>();
+  for (const r of studentTrainings(reservations, studentId, year, start)) count.set(monthKey(r.classDate), (count.get(monthKey(r.classDate)) ?? 0) + 1);
+  return [...count].map(([month, total]) => ({ month, total }));
+}
+
+export type RankingFilter = (typeof RANKING_FILTERS)[number]["key"];
+export const rankingFilter = (value: string | undefined): RankingFilter => RANKING_FILTERS.find((f) => f.key === value)?.key ?? "geral";
+
+export interface RankingRow {
+  position: number;
+  id: string;
+  name: string;
+  total: number;
+}
+
+/** Só quem tem treino no período (mês ou ano). Empate divide a posição (1º, 1º, 3º) e fica em ordem de nome. */
+export function ranking(
+  students: { id: string; name: string; planId: string }[],
+  reservations: Reservation[],
+  period: string,
+  start: string,
+  filter: RankingFilter,
+): RankingRow[] {
+  const count = new Map<string, number>();
+  for (const r of trainingsOf(reservations, period, start)) count.set(r.studentId!, (count.get(r.studentId!) ?? 0) + 1);
+  const plans: readonly string[] | null = RANKING_FILTERS.find((f) => f.key === filter)!.plans;
+  const sorted = students
+    .filter((s) => count.has(s.id) && (!plans || plans.includes(s.planId)))
+    .map((s) => ({ id: s.id, name: s.name, total: count.get(s.id)! }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "pt-BR"));
+  return sorted.map((row) => ({ position: sorted.findIndex((x) => x.total === row.total) + 1, ...row }));
+}
 
 export const STATUS_LABEL: Record<ReservationStatus, string> = {
   reservado: "Check-in feito", faltou: "Faltou", falta_abonada: "Falta abonada", cancelado: "Cancelado", removido: "Removido",

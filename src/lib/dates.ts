@@ -37,6 +37,13 @@ const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "
 export const monthLabel = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]}/${iso.slice(2, 4)}`;
 export const monthKey = (iso: string) => iso.slice(0, 7);
 
+const MONTH_NAMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** "2027-01" -> "Janeiro de 2027" */
+export function monthTitle(month: string): string {
+  const name = MONTH_NAMES[Number(month.slice(5, 7)) - 1];
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${month.slice(0, 4)}`;
+}
+
 /** Últimos n meses (inclui o atual), do mais antigo ao mais recente: [{key:"2026-11", label:"nov/26"}] */
 export function lastMonths(today: string, n: number) {
   const out: { key: string; label: string }[] = [];

@@ -3,6 +3,7 @@ import { BOOKING } from "../config/booking";
 import {
   atomicCheck, canCancel, canMarkAbsent, classesOn, evaluateBooking, findClass, firstBlock, inBookingWindow, isDayOpen, nowManaus, seatsTaken,
   weekRange, weekUsage, weekdayIndex, type Clock, type Reservation, type ReservationStatus,
+  countingMonth, countingStarted, countingYear, monthlyTotals, ranking, rankingFilter, studentTrainings, trainingStart,
 } from "./booking";
 import { simulatedNow } from "./clock";
 
@@ -280,5 +281,104 @@ describe("hora simulada (só modo demo fora de produção)", () => {
     expect(simulatedNow({ ...env, DEMO_NOW: "2026-02-30T10:00" })).toBeNull();
     expect(simulatedNow({ ...env, DEMO_NOW: "amanhã" })).toBeNull();
     expect(simulatedNow({ NODE_ENV: "development" })).toBeNull();
+  });
+});
+
+describe("treinos do mês e ranking", () => {
+  const LIVE = trainingStart("supabase");
+  const DEMO = trainingStart("demo");
+  const done = (date: string, studentId: string | null, time = "06:15"): Reservation => ({ ...res(date, time, "reservado", studentId), attendedAt: `${date}T12:00:00Z` });
+  const people = [
+    { id: "a", name: "Ana", planId: "MENSAL 3X" },
+    { id: "b", name: "Bia", planId: "SEMESTRAL 3X" },
+    { id: "c", name: "Caio", planId: "MENSAL 5X" },
+    { id: "k", name: "Kim", planId: "KIDS" },
+    { id: "z", name: "Zeca", planId: "ADAPT+" },
+  ];
+
+  it("começa em 2027 no Supabase e em 2026 na demonstração", () => {
+    expect([LIVE, DEMO]).toEqual(["2027-01-01", "2026-01-01"]);
+    expect(countingStarted("2026-12-31", LIVE)).toBe(false);
+    expect(countingStarted("2027-01-01", LIVE)).toBe(true);
+    expect(countingStarted("2025-12-31", DEMO)).toBe(false);
+    expect(countingStarted("2026-01-01", DEMO)).toBe(true);
+  });
+
+  it("mês pedido só vale entre o início e o mês atual", () => {
+    expect(countingMonth("2027-01", "2027-03-10", LIVE)).toBe("2027-01");
+    for (const bad of [undefined, "2026-12", "2027-04", "2027-13", "abc"]) expect(countingMonth(bad, "2027-03-10", LIVE)).toBe("2027-03");
+    expect(countingMonth("2026-12", "2027-01-05", DEMO)).toBe("2026-12");
+    expect(countingMonth("2025-12", "2027-01-05", DEMO)).toBe("2027-01");
+  });
+
+  it("treino é presença confirmada, no mês da aula, da mais recente para a mais antiga; Jungle Aulão conta", () => {
+    const list = [
+      done("2027-01-04", "a"),
+      done("2027-01-09", "a", "09:15"), // sábado: aulão
+      done("2027-01-04", "a", "09:15"),
+      res("2027-01-05", "06:15", "reservado", "a"), // sem confirmar
+      { ...done("2027-01-06", "a"), status: "cancelado" as const },
+      done("2027-02-01", "a"),
+      done("2027-01-07", "b"),
+      done("2027-01-07", null), // visitante
+    ];
+    expect(studentTrainings(list, "a", "2027-01", LIVE).map((r) => `${r.classDate} ${r.classTime}`)).toEqual(["2027-01-09 09:15", "2027-01-04 09:15", "2027-01-04 06:15"]);
+  });
+
+  it("nada antes da data de início conta", () => {
+    const list = [done("2026-12-14", "a")];
+    expect(studentTrainings(list, "a", "2026-12", LIVE)).toEqual([]);
+    expect(studentTrainings(list, "a", "2026-12", DEMO)).toHaveLength(1);
+    expect(ranking(people, list, "2026-12", LIVE, "geral")).toEqual([]);
+    expect(ranking(people, list, "2026-12", DEMO, "geral")).toHaveLength(1);
+  });
+
+  it("empate divide a posição, em ordem de nome, e quem não treinou fica fora", () => {
+    const list = [
+      done("2027-01-04", "c"), done("2027-01-05", "c"),
+      done("2027-01-04", "b"), done("2027-01-05", "b"),
+      done("2027-01-04", "a"),
+      done("2027-01-04", "k"),
+      done("2027-01-04", null), done("2027-01-05", "apagado"),
+    ];
+    expect(ranking(people, list, "2027-01", LIVE, "geral").map((r) => [r.position, r.name, r.total]))
+      .toEqual([[1, "Bia", 2], [1, "Caio", 2], [3, "Ana", 1], [3, "Kim", 1]]);
+  });
+
+  it("filtra pelo plano atual, com Mensal e Semestral juntos", () => {
+    const list = people.map((p) => done("2027-01-04", p.id));
+    const names = (f: string) => ranking(people, list, "2027-01", LIVE, rankingFilter(f)).map((r) => r.name);
+    expect(names("3x")).toEqual(["Ana", "Bia"]);
+    expect(names("5x")).toEqual(["Caio"]);
+    expect(names("kids")).toEqual(["Kim"]);
+    expect(names("adapt")).toEqual(["Zeca"]);
+    expect(names("qualquer")).toHaveLength(5);
+  });
+
+  it("ano pedido só vale entre o ano de início e o atual", () => {
+    expect(countingYear("2027", "2028-03-10", LIVE)).toBe("2027");
+    for (const bad of [undefined, "", "2026", "2029", "27", "abc", "2027-01"]) expect(countingYear(bad, "2028-03-10", LIVE)).toBe("2028");
+    expect(countingYear("2026", "2027-01-05", DEMO)).toBe("2026");
+  });
+
+  it("ranking do ano soma os meses, com empate, e não mistura anos nem o que veio antes do início", () => {
+    const list = [
+      done("2027-01-04", "a"), done("2027-03-01", "a"),
+      done("2027-02-01", "b"), done("2027-12-31", "b"),
+      done("2027-05-03", "c"),
+      done("2026-12-14", "c"), done("2028-01-03", "c"),
+    ];
+    expect(ranking(people, list, "2027", LIVE, "geral").map((r) => [r.position, r.name, r.total])).toEqual([[1, "Ana", 2], [1, "Bia", 2], [3, "Caio", 1]]);
+    expect(ranking(people, list, "2026", LIVE, "geral")).toEqual([]);
+    expect(ranking(people, list, "2026", DEMO, "geral").map((r) => r.name)).toEqual(["Caio"]);
+  });
+
+  it("total por mês no ano: só meses com treino, do mais recente para o mais antigo", () => {
+    const list = [
+      done("2027-01-04", "a"), done("2027-03-01", "a"), done("2027-03-02", "a"), done("2027-11-08", "a"),
+      res("2027-02-01", "06:15", "reservado", "a"), done("2027-04-05", "b"), done("2026-12-14", "a"),
+    ];
+    expect(monthlyTotals(list, "a", "2027", LIVE)).toEqual([{ month: "2027-11", total: 1 }, { month: "2027-03", total: 2 }, { month: "2027-01", total: 1 }]);
+    expect(monthlyTotals(list, "a", "2026", LIVE)).toEqual([]);
   });
 });
