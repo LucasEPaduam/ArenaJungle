@@ -4,13 +4,15 @@
  */
 import { CLOSURE_PRESETS, MODALITY_NAME, PLAN_BOOKING } from "../../config/booking";
 import { closureFor } from "../closures";
+import { newestFirst } from "../gallery";
+import { demoGallery } from "./demoGallery";
 import { atomicCheck, classesOn, occupiesSeat, usedBetween, usedInWeek, weekdayIndex, type Reservation } from "../booking";
 import { appNow } from "../clock";
 import { addDays, addMonths, monthLabel, todayISO } from "../dates";
 import { DEFAULT_PLANS, DEFAULT_SETTINGS } from "../defaults";
 import { planCharge, planDeletion } from "../rules";
 import type {
-  AuditEntry, Channel, Closure, Coach, Payer, PayerPrivate, Payment, PaymentMethod, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
+  Album, AuditEntry, Channel, Closure, Coach, Payer, PayerPrivate, Payment, PaymentMethod, Photo, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
 } from "../types";
 import type { Repo } from "./types";
 
@@ -31,6 +33,8 @@ interface Db {
   reservations: Reservation[];
   coaches: Coach[];
   closures: Closure[];
+  albums: Album[];
+  photos: Photo[];
 }
 
 const blank = (): Omit<Student, "id" | "name" | "whatsapp" | "email" | "planId" | "channel"> => ({
@@ -60,6 +64,7 @@ function seed(): Db {
     settings: { ...structuredClone(DEFAULT_SETTINGS), pixKey: "pix@arenajungle.exemplo", pixQrUrl: "" },
     students: [], priv: [], payers: [], payerPriv: [], payments: [], registrations: [], planChanges: [], privacy: [], audit: [], reservations: [],
     closures: demoClosures(today),
+    ...demoGallery(uid),
     coaches: [{ id: uid(), name: "Coach Demo", email: "coach@exemplo.com", createdAt: new Date().toISOString() }],
   };
   const planMap = new Map(db.plans.map((p) => [p.id, p]));
@@ -461,6 +466,33 @@ export const memoryRepo: Repo = {
     return coach;
   },
   async deleteCoach(id) { db().coaches = db().coaches.filter((c) => c.id !== id); },
+
+  async galleryAvailable() { return true; },
+  async listAlbums({ publishedOnly } = {}) {
+    return newestFirst(db().albums.filter((a) => !publishedOnly || a.published)).map((a) => ({ ...a }));
+  },
+  async createAlbum(a) {
+    const album: Album = { ...a, id: uid(), published: false, coverId: null, createdAt: new Date().toISOString() };
+    db().albums.push(album);
+    return { ...album };
+  },
+  async updateAlbum(id, patch) {
+    const a = db().albums.find((x) => x.id === id);
+    if (a) Object.assign(a, patch);
+  },
+  async deleteAlbum(id) {
+    db().albums = db().albums.filter((a) => a.id !== id);
+    db().photos = db().photos.filter((p) => p.albumId !== id);
+  },
+  async listPhotos(albumIds) { return sortBy(db().photos.filter((p) => albumIds.includes(p.albumId)), (p) => p.createdAt).map((p) => ({ ...p })); },
+  // no modo demo o "arquivo" fica na memória, dentro do próprio endereço da imagem
+  async addPhoto(albumId, files) {
+    const url = (bytes: Uint8Array, type: string) => `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
+    const photo: Photo = { id: uid(), albumId, url: url(files.photo, files.photoType), thumbUrl: url(files.thumb, files.thumbType), createdAt: new Date().toISOString() };
+    db().photos.push(photo);
+    return { ...photo };
+  },
+  async deletePhoto(id) { db().photos = db().photos.filter((p) => p.id !== id); },
 
   async addAudit(a) { db().audit.push({ ...a, id: uid(), at: new Date().toISOString() }); },
   async listAudit(limit = 200) { return [...db().audit].reverse().slice(0, limit); },

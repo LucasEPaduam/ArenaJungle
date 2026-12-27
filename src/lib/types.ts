@@ -168,6 +168,26 @@ export interface Coach {
   createdAt: string;
 }
 
+/** Álbum da galeria. Rascunho = published false. */
+export interface Album {
+  id: string;
+  name: string;
+  date: string; // yyyy-mm-dd (data do evento)
+  published: boolean;
+  /** foto escolhida como capa; nulo = a primeira */
+  coverId: string | null;
+  createdAt: string;
+}
+
+export interface Photo {
+  id: string;
+  albumId: string;
+  /** endereços para <img>: a foto (até 1600 px) e a miniatura (até 500 px) */
+  url: string;
+  thumbUrl: string;
+  createdAt: string;
+}
+
 export interface AuditEntry {
   id: string;
   at: string;

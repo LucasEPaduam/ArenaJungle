@@ -47,7 +47,7 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - Duplicidade = mesmo nome + mesmo WhatsApp de cobrança
 - Semestral é mensal (`cycleMonths = 1`) com `loyaltyMonths = 6`
 - Auditoria grava só ids, nunca nome ou e-mail de aluno
-- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003 → 0004 (reservas) → 0005 (presença) → 0006 (coaches) → 0007 (fechamentos), todas já aplicadas. Quem aplica no banco é o dono do projeto
+- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003 → 0004 (reservas) → 0005 (presença) → 0006 (coaches) → 0007 (fechamentos), já aplicadas; 0008 (galeria) é aplicada na publicação da `galeria-v1`. Quem aplica no banco é o dono do projeto
 - Regras da planilha: `docs/HANDOFF_SITE_Arena_Jungle.md` (o formulário do site não pergunta parentesco)
 - Textos/contatos do site público ficam em `src/config/site.ts` (marcadores [PREENCHER])
 
@@ -73,6 +73,13 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - Aluno: `/aluno/checkins` (a própria família). Admin: `/admin/checkins` (ranking por mês e ano; categoria pelo plano atual; empate divide a posição). Coach não acessa
 - Regras puras em `lib/booking.ts`
 - `listReservations` é paginado (`lib/repo/paginate.ts`); as outras listas ainda não
+
+## Galeria de álbuns
+- Só admin cria, edita (nome até 30 caracteres e data do evento), envia fotos, publica, oculta e exclui: `/admin/galeria`. Público: seção `#galeria` da home (4 álbuns) e `/galeria`
+- Publicar exige marcar a autorização das pessoas (menores: do responsável). Até 50 fotos por álbum, sem vídeos
+- Fotos reduzidas no navegador (sem metadados); Supabase Storage, bucket público `galeria`: arquivo de rascunho abre para quem tiver o endereço exato
+- Regras em `lib/gallery.ts` e `lib/galleryService.ts`; limites em `config/gallery.ts`
+- Capa: foto grande sob `public/moldura/moldura.webp` (imagem gerada por IA, sem onça nem cobra)
 
 ## Menores
 - Todo menor é cadastrado por um responsável. 4 a 10 anos: turma Kids. 11 a 17: treinam com os adultos

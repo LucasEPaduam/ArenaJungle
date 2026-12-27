@@ -6,7 +6,9 @@ Atualizado em 27/12/2026. Atualizar a cada entrega.
 
 `checkins-v1` (histórico de check-ins e ranking) publicado e testado em produção em 27/12. Sem migração.
 
-`abertura-off-v1` (abertura da página inicial desligada) aguardando teste e publicação.
+`abertura-off-v1` (abertura da página inicial desligada) publicado e testado em 27/12.
+
+`galeria-v1` (galeria de álbuns, migração 0008): testado em modo demo; em publicação. Falta o teste real (envio pelo celular, publicar, editar, excluir) e registrar em "Entregue".
 
 Antes de 01/01:
 - [ ] Perguntar aos donos se o box abre em 31/12 e 01/01. Se fechar, cadastrar em Admin → Fechamentos (check-in de 31/12 abre em 30/12 às 21:00)
@@ -65,6 +67,7 @@ Descartado: a primeira versão (tela "Presença" e cartão na tela Aulas) ficou 
 
 ## Outras pendências
 
+- [ ] Galeria: incluir as fotos publicadas na página de privacidade (junto da revisão jurídica) e combinar como pedir a retirada de uma foto
 - [ ] Texto "De 4 à 10 anos" e respostas do FAQ: corrigir a crase ("4 a 10", "11 a 17")
 - [ ] Revisão jurídica (privacidade, termos, aviso semestral)
 - [ ] Direitos das imagens geradas por IA (banner e splash); fotos reais e depoimentos

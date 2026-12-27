@@ -23,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin", label: "Clientes", exact: true },
         { href: "/admin/aulas", label: "Aulas" },
         { href: "/admin/checkins", label: "Check-ins" },
+        { href: "/admin/galeria", label: "Galeria" },
         { href: "/admin/fechamentos", label: "Fechamentos" },
         { href: "/admin/coaches", label: "Coaches" },
         { href: "/admin/cobranca", label: "Cobrança", badge: due },

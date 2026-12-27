@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { weekRange, type BookFailure, type Reservation } from "../booking";
 import { DEFAULT_SETTINGS } from "../defaults";
 import { planDeletion } from "../rules";
-import type { Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Closure, Coach, Settings, Student, StudentPrivate } from "../types";
+import type { Album, Photo, Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, AuditEntry, Closure, Coach, Settings, Student, StudentPrivate } from "../types";
 import { fetchAll } from "./paginate";
 import type { Repo } from "./types";
 
@@ -36,6 +36,23 @@ async function byEmail(table: "students" | "payers", email: string) {
   const data = check(await db().from(table).select("*").ilike("email", pattern).limit(50)) as Record<string, unknown>[] | null;
   return (data ?? []).filter((r) => String(r.email).toLowerCase() === wanted);
 }
+
+/* ---------- galeria (migração 0008) ---------- */
+
+const bucket = () => db().storage.from("galeria");
+const missingTable = (error: { code?: string }) => ["42P01", "PGRST205"].includes(error.code ?? "");
+async function removeFiles(paths: string[]) {
+  if (paths.length) check(await bucket().remove(paths));
+}
+const toAlbum = (r: Record<string, unknown>): Album => ({
+  id: String(r.id), name: String(r.name), date: String(r.event_date), published: r.published === true,
+  coverId: (r.cover_id as string | null) ?? null, createdAt: String(r.created_at),
+});
+type PhotoRow = { id: string; album_id: string; path: string; thumb_path: string; created_at: string };
+const toPhoto = (r: PhotoRow): Photo => ({
+  id: r.id, albumId: r.album_id, createdAt: r.created_at,
+  url: bucket().getPublicUrl(r.path).data.publicUrl, thumbUrl: bucket().getPublicUrl(r.thumb_path).data.publicUrl,
+});
 
 export const supabaseRepo: Repo = {
   mode: "supabase",
@@ -203,6 +220,56 @@ export const supabaseRepo: Repo = {
     return fromRow<Coach>(check(await db().from("coaches").insert(toRow({ ...c, email: c.email.toLowerCase() })).select().single())!);
   },
   async deleteCoach(id) { check(await db().from("coaches").delete().eq("id", id)); },
+
+  async galleryAvailable() {
+    const [albums, photos] = await Promise.all([db().from("albums").select("id").limit(1), db().from("photos").select("id").limit(1)]);
+    return !albums.error && !photos.error;
+  },
+  async listAlbums({ publishedOnly } = {}) {
+    let q = db().from("albums").select("*").order("event_date", { ascending: false }).order("created_at", { ascending: false });
+    if (publishedOnly) q = q.eq("published", true);
+    const res = await q;
+    if (res.error && missingTable(res.error)) return [];
+    return ((check(res) ?? []) as Record<string, unknown>[]).map(toAlbum);
+  },
+  async createAlbum(a) { return toAlbum(check(await db().from("albums").insert({ name: a.name, event_date: a.date }).select().single())!); },
+  // a coluna da data é event_date
+  async updateAlbum(id, { date, ...patch }) { check(await db().from("albums").update(toRow({ ...patch, eventDate: date })).eq("id", id)); },
+  async deleteAlbum(id) {
+    // primeiro os arquivos: se falhar, o álbum continua na tela e dá para tentar de novo
+    const files = check(await db().from("photos").select("path, thumb_path").eq("album_id", id)) as { path: string; thumb_path: string }[];
+    await removeFiles(files.flatMap((f) => [f.path, f.thumb_path]));
+    check(await db().from("albums").delete().eq("id", id)); // as fotos caem em cascata
+  },
+  async listPhotos(albumIds) {
+    if (!albumIds.length) return [];
+    return fetchAll(async (first, last) => {
+      const res = await db().from("photos").select("*").in("album_id", albumIds).order("created_at").order("id").range(first, last);
+      if (res.error && missingTable(res.error)) return [];
+      return ((check(res) ?? []) as PhotoRow[]).map(toPhoto);
+    });
+  },
+  async addPhoto(albumId, files) {
+    const name = `${albumId}/${crypto.randomUUID()}`;
+    const ext = (type: string) => (type === "image/webp" ? "webp" : "jpg");
+    const path = `${name}.${ext(files.photoType)}`;
+    const thumbPath = `${name}-m.${ext(files.thumbType)}`;
+    try {
+      for (const [to, bytes, contentType] of [[path, files.photo, files.photoType], [thumbPath, files.thumb, files.thumbType]] as const) {
+        check(await bucket().upload(to, bytes, { contentType, cacheControl: "3600", upsert: false }));
+      }
+      return toPhoto(check(await db().from("photos").insert({ album_id: albumId, path, thumb_path: thumbPath }).select().single()) as PhotoRow);
+    } catch (e) {
+      await bucket().remove([path, thumbPath]); // não deixa arquivo sem registro
+      throw e;
+    }
+  },
+  async deletePhoto(id) {
+    const row = check(await db().from("photos").select("path, thumb_path").eq("id", id).maybeSingle()) as { path: string; thumb_path: string } | null;
+    if (!row) return;
+    await removeFiles([row.path, row.thumb_path]);
+    check(await db().from("photos").delete().eq("id", id));
+  },
 
   async addAudit(a) { check(await db().from("audit_log").insert(toRow(a))); },
   async listAudit(limit = 200) { return rows<AuditEntry>(check(await db().from("audit_log").select("*").order("at", { ascending: false }).limit(limit))); },

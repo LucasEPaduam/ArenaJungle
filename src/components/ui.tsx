@@ -20,7 +20,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
 export function PageTitle({ title, sub, actions }: { title: string; sub?: string; actions?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         <h1 className="h-display text-4xl sm:text-5xl">{title}</h1>
         {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
       </div>

@@ -180,6 +180,24 @@ body {
 .lousa-small .lousa-title { font-size: 1.35rem; }
 .lousa-small .lousa-leaves { width: 56px; height: 50px; }
 
+/* Capa de álbum (components/AlbumCovers.tsx): foto sob a moldura pronta, iguais nos dois temas.
+   Camadas, de baixo para cima: fundo, foto, moldura e texto. */
+.moldura { position: relative; display: block; aspect-ratio: 680 / 963; container-type: inline-size; background: #13140d; }
+.moldura-foto { position: absolute; left: 10%; top: 10%; width: 80%; height: 65%; object-fit: cover; }
+.moldura-arte { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* sobre a placa de ferro */
+.moldura-texto {
+  position: absolute; left: 14%; right: 14%; top: 74.5%; height: 16%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+.moldura-nome {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%;
+  font-family: var(--font-display); font-weight: 800; font-size: 7.2cqw; line-height: 0.95; text-transform: uppercase;
+  overflow-wrap: anywhere; color: #f1ead9;
+}
+/* sempre em uma linha: na tela mais estreita, uma eventual sobra se divide pelos dois lados */
+.moldura-info { white-space: nowrap; font-weight: 700; font-size: max(10px, 4.4cqw); line-height: 1.15; color: var(--brand); }
+
 /* Grade de horários da página inicial (cartão sempre escuro) */
 .grade { --grade-green: #7bd648; @apply overflow-hidden rounded-xl border border-line; background: var(--bg); }
 .grade-scroll { overflow-x: auto; }

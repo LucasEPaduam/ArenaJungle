@@ -1,6 +1,6 @@
 import type { BookRequest, BookResult, Reservation, ReservationStatus } from "../booking";
 import type {
-  AuditEntry, Closure, Coach, Payer, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
+  Album, AuditEntry, Closure, Coach, Payer, Photo, PayerPrivate, Payment, Plan, PlanChangeRequest, PrivacyRequest, RegistrationLog, Settings, Student, StudentPrivate,
 } from "../types";
 
 /** Contrato de acesso a dados. Há duas implementações: memória (modo demo) e Supabase. */
@@ -79,6 +79,21 @@ export interface Repo {
   findCoachByEmail(email: string): Promise<Coach | null>;
   createCoach(c: Pick<Coach, "name" | "email">): Promise<Coach>;
   deleteCoach(id: string): Promise<void>;
+
+  /** as tabelas da galeria existem (migração 0008)? */
+  galleryAvailable(): Promise<boolean>;
+  /** sem as tabelas, devolve lista vazia; `publishedOnly` é o que as telas públicas usam */
+  listAlbums(f?: { publishedOnly?: boolean }): Promise<Album[]>;
+  createAlbum(a: Pick<Album, "name" | "date">): Promise<Album>;
+  updateAlbum(id: string, patch: Partial<Pick<Album, "name" | "date" | "published" | "coverId">>): Promise<void>;
+  /** apaga o álbum, as fotos e os arquivos */
+  deleteAlbum(id: string): Promise<void>;
+  /** fotos desses álbuns, na ordem de envio */
+  listPhotos(albumIds: string[]): Promise<Photo[]>;
+  /** grava os dois arquivos, com nomes aleatórios, e a foto */
+  addPhoto(albumId: string, files: { photo: Uint8Array; thumb: Uint8Array; photoType: string; thumbType: string }): Promise<Photo>;
+  /** apaga a foto e os arquivos */
+  deletePhoto(id: string): Promise<void>;
 
   addAudit(a: Omit<AuditEntry, "id" | "at">): Promise<void>;
   listAudit(limit?: number): Promise<AuditEntry[]>;

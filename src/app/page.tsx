@@ -1,7 +1,10 @@
 import { getImageProps } from "next/image";
 import Link from "next/link";
 import { ADDRESS_LINES, BENEFITS, FAQ, MAP_EMBED_URL, MODALITIES, NUMBERS, SCHEDULE, SITE, SPLASH_ENABLED, TESTIMONIALS, WA, type SlotCode } from "@/config/site";
+import { AlbumCovers } from "@/components/AlbumCovers";
 import { Logo } from "@/components/Logo";
+import { GALLERY } from "@/config/gallery";
+import { publicAlbums } from "@/lib/galleryService";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { gymJsonLd, jsonLdScript, siteOrigin } from "@/lib/seo";
 import { Splash } from "@/components/Splash";
@@ -22,8 +25,6 @@ function Section({ id, eyebrow, title, children, alt = false }: { id?: string; e
   );
 }
 
-/** Seção "Comunidade" (galeria de fotos). Deixe false enquanto não houver fotos reais. */
-const SHOW_COMMUNITY = false;
 /** Seção "Depoimentos". Deixe false até a Arena ter alunos e depoimentos autorizados por escrito. */
 const SHOW_TESTIMONIALS = false;
 
@@ -66,7 +67,7 @@ function GradeClass({ code }: { code: SlotCode }) {
 }
 
 export default async function Home() {
-  const { plans, settings } = await loadBase();
+  const [{ plans, settings }, albums] = await Promise.all([loadBase(), publicAlbums()]);
   const marquee = [...BENEFITS, ...BENEFITS];
   // Imagem de fundo do hero: versão larga no desktop e recorte centralizado (960 px) no celular.
   // Os arquivos já estão otimizados em public/hero, então não passam pelo otimizador do Next.
@@ -230,23 +231,21 @@ export default async function Home() {
           <p className="mt-3 text-xs text-muted">{SCHEDULE.note}</p>
         </Section>
 
-        {/* COMUNIDADE: oculta até haver fotos reais (troque SHOW_COMMUNITY para true em cima do arquivo) */}
-        {SHOW_COMMUNITY && (
-          <Section alt eyebrow="Mais que comunidade" title="Treine por resultado. Apaixone-se pelos amigos.">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {["Treino em grupo", "Competições", "Kids", "Pós-treino", "Coaches", "Eventos", "Adapt+", "Resultados"].map((t) => (
-                <div key={t} className={`photo-ph relative grid place-items-end overflow-hidden rounded-xl p-3 aspect-square`}>
-                  <Logo mark className="absolute inset-0 m-auto h-16 opacity-25" />
-                  <span className="relative text-xs font-bold uppercase tracking-widest text-[#f6f0e0]">{t} · [foto]</span>
-                </div>
-              ))}
-            </div>
+        {/* COMUNIDADE: álbuns publicados (Admin → Galeria); sem nenhum, a seção não aparece */}
+        {albums.length > 0 && (
+          <Section id="galeria" alt eyebrow="Mais que comunidade" title="Nossa tribo.">
+            <AlbumCovers albums={albums.slice(0, GALLERY.homeAlbums)} />
+            {albums.length > GALLERY.homeAlbums && (
+              <div className="mt-8 text-center">
+                <Link href="/galeria" className="btn btn-ghost">Ver todos</Link>
+              </div>
+            )}
           </Section>
         )}
 
         {/* DEPOIMENTOS: oculta até haver alunos e depoimentos autorizados (troque SHOW_TESTIMONIALS para true) */}
         {SHOW_TESTIMONIALS && (
-          <Section alt={!SHOW_COMMUNITY} eyebrow="Quem treina" title="O que dizem os alunos">
+          <Section alt={!albums.length} eyebrow="Quem treina" title="O que dizem os alunos">
             <div className="grid gap-5 md:grid-cols-3">
               {TESTIMONIALS.map((t, i) => (
                 <figure key={i} className="card p-6">
