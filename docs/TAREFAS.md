@@ -8,7 +8,7 @@ Atualizado em 27/12/2026. Atualizar a cada entrega.
 
 `abertura-off-v1` (abertura da página inicial desligada) publicado e testado em 27/12.
 
-`galeria-v1` (galeria de álbuns, migração 0008): testado em modo demo; em publicação. Falta o teste real (envio pelo celular, publicar, editar, excluir) e registrar em "Entregue".
+`galeria-v1` (galeria de álbuns, migração 0008) publicado em 27/12; em produção a home mostra os álbuns com as fotos enviadas.
 
 Antes de 01/01:
 - [ ] Perguntar aos donos se o box abre em 31/12 e 01/01. Se fechar, cadastrar em Admin → Fechamentos (check-in de 31/12 abre em 30/12 às 21:00)
@@ -109,6 +109,7 @@ Descartado: a primeira versão (tela "Presença" e cartão na tela Aulas) ficou 
 | 27/12 | `fechamentos-v1` | Fechamentos do box com lousa Jungle, migração 0007 |
 | 27/12 | `checkins-v1` | Histórico de check-ins do aluno e ranking mensal/anual do admin |
 | 27/12 | `abertura-off-v1` | Abertura desligada; para religar, `SPLASH_ENABLED = true` em `config/site.ts` |
+| 27/12 | `galeria-v1` | Galeria de álbuns com moldura Jungle, migração 0008 |
 
 ## Decisões e descartes
 

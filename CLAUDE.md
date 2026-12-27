@@ -47,7 +47,7 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - Duplicidade = mesmo nome + mesmo WhatsApp de cobrança
 - Semestral é mensal (`cycleMonths = 1`) com `loyaltyMonths = 6`
 - Auditoria grava só ids, nunca nome ou e-mail de aluno
-- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003 → 0004 (reservas) → 0005 (presença) → 0006 (coaches) → 0007 (fechamentos), já aplicadas; 0008 (galeria) é aplicada na publicação da `galeria-v1`. Quem aplica no banco é o dono do projeto
+- Migrações em ordem: 0001 → 0002 (remove colunas) → 0003 → 0004 (reservas) → 0005 (presença) → 0006 (coaches) → 0007 (fechamentos) → 0008 (galeria), todas já aplicadas. Quem aplica no banco é o dono do projeto
 - Regras da planilha: `docs/HANDOFF_SITE_Arena_Jungle.md` (o formulário do site não pergunta parentesco)
 - Textos/contatos do site público ficam em `src/config/site.ts` (marcadores [PREENCHER])
 
