@@ -1,6 +1,16 @@
 # Arena Jungle — tarefas e histórico
 
-Atualizado em 26/12/2026. Atualizar a cada entrega.
+Atualizado em 27/12/2026. Atualizar a cada entrega.
+
+## Onde paramos (27/12)
+
+`fechamentos-v1` publicado e testado em produção. Nada em desenvolvimento.
+
+Antes de 01/01:
+- [ ] Perguntar aos donos se o box abre em 31/12 e 01/01. Se fechar, cadastrar em Admin → Fechamentos (check-in de 31/12 abre em 30/12 às 21:00)
+- [ ] Cadastrar os coaches reais em Admin → Coaches
+
+Próxima função: contagem mensal (item 2 de presença) e depois o ranking (item 3).
 
 ## Prioridade (antes de novas funções)
 

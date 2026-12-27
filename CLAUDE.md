@@ -10,8 +10,9 @@
 
 ## Como trabalhar com o dono do projeto
 - Português do Brasil, respostas objetivas
-- Claude no chat: discute, planeja e escreve o prompt. Agente do VS Code: implementa
-- Configuração e publicação: um passo por vez, esperando o "ok"
+- Claude no chat: discute, planeja, escreve o prompt e revisa o código do agente antes do teste do dono. Agente do VS Code: implementa. Claude pode editar `CLAUDE.md` e `docs/TAREFAS.md` e os atualiza a cada entrega
+- Publicação: passar o roteiro completo de todas as etapas, com os comandos, para o dono seguir e avisar se der erro (backup → SQL → `npm test` e `npm run build` → commit → merge e tag → push → teste real)
+- Visual novo: mostrar um esboço antes do prompt
 - Commit, tag e push: **somente o dono faz**. Uma branch por assunto (`feat/...`), um commit, `git merge --ff-only` na `main`, tag (`assunto-v1`)
 - Durante os testes o agente não faz build, commit, tag nem push; não instala dependências; não mexe em `.env.local` nem em `docs/referencia*`
 - Cenários de teste: o agente os deixa **prontos nos dados do modo demo** e **o dono testa**. O agente não testa no navegador, salvo pedido (demora muito)
@@ -20,6 +21,7 @@
 - Formato do pedido: Tarefa (versão N) · Antes de escrever código · O que fazer · O que NÃO fazer · Garantia de que nada quebrou · AO TERMINAR, PARE e informe
 - Em conflito entre o pedido e o código, parar e perguntar
 - Nunca pedir nem registrar senhas, chaves ou dados de alunos
+- Se o `git status` rodado fora do Windows mostrar muitos arquivos modificados, conferir com `git diff --ignore-space-at-eol` (diferença só de fim de linha)
 
 ## Stack
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · Supabase (Postgres) · Vitest
