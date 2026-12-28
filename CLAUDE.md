@@ -61,7 +61,7 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 
 ## Check-in de aulas
 - Configuração em `src/config/booking.ts`, regras em `src/lib/booking.ts`, reserva atômica pela função SQL `book_class`
-- 12 vagas por aula; hoje e amanhã (amanhã abre às 21:00, Manaus); fecha 5 min antes; 1 check-in por dia
+- Vagas por aula: Admin → Configurações (`classCapacity`, 1 a 30, padrão 12), vale também para o admin; baixar o número não cancela check-ins; hoje e amanhã (amanhã abre às 21:00, Manaus); fecha 5 min antes; 1 check-in por dia
 - Limite semanal: 3X = 3, 5X = 5, Kids = 2, Adapt+ = 2. Jungle Aulão não conta e vale para todos
 - Bloqueia a partir do 6º dia de atraso; inativo sempre bloqueado
 - Fechamentos (Admin → Fechamentos, só admin; tabela `closures`): dia, período ou aulas. Aula fechada bloqueia todos os perfis e cancela os check-ins sem presença; "Reabrir" apaga o fechamento e não restaura check-ins (`lib/closures.ts`, `lib/closureService.ts`)

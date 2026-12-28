@@ -137,13 +137,13 @@ export default async function Aulas({ searchParams }: { searchParams: Promise<{ 
             const seats = seatsTaken(sameDay, cls.date, cls.time);
             const mine = own.find((x) => x.classDate === cls.date && x.classTime === cls.time && occupiesSeat(x));
             const cancelable = mine?.status === "reservado" && canCancel(now, cls.date, cls.time);
-            const block = mine ? null : firstBlock(evaluateBooking({ now, cls, planId: s.planId, member: { situation: d.situation, daysLeft: d.daysLeft }, own, seats, actor: "aluno" }));
+            const block = mine ? null : firstBlock(evaluateBooking({ now, cls, planId: s.planId, member: { situation: d.situation, daysLeft: d.daysLeft }, own, seats, capacity: settings.classCapacity, actor: "aluno" }));
             return (
               <li key={cls.time} className="card flex flex-wrap items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
                   <p className="h-display text-3xl leading-none">{cls.time}</p>
                   <p className="mt-1 text-sm font-semibold">{cls.modality}</p>
-                  <p className="text-xs text-muted">{seats} de {BOOKING.capacity} vagas</p>
+                  <p className="text-xs text-muted">{seats} de {settings.classCapacity} vagas{seats >= settings.classCapacity ? " · cheia" : ""}</p>
                 </div>
                 <div className="flex max-w-full flex-col items-end gap-1.5 text-right">
                   {mine && <span className={`badge ${mine.status === "faltou" ? "b-overdue" : "b-ok"}`}>{STATUS_LABEL[mine.status]}</span>}

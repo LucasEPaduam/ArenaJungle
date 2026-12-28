@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pixQrUrl: "",
   familyPayment: true,
   closureNoticeDays: 7,
+  classCapacity: 12,
   // textos da aba MENSAGEM da planilha v6 (iguais aos do supabase/migrations/0002_init.sql)
   messages: {
     lembrete: "Olá, {NOME}! 🌿 Passando para lembrar que o vencimento {PLANO} na Arena Jungle é em {DIAS} dia(s), no dia {VENC}. Valor: R$ {VALOR}. Qualquer dúvida, estamos por aqui! 💪{SEMESTRAL}",

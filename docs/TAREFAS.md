@@ -10,6 +10,8 @@ Atualizado em 27/12/2026. Atualizar a cada entrega.
 
 `galeria-v1` (galeria de álbuns, migração 0008) publicado em 27/12; em produção a home mostra os álbuns com as fotos enviadas.
 
+`vagas-v1` (vagas por aula configuráveis, sem migração): testado em modo demo; em publicação. Depois do deploy, os donos ajustam para 10 em Admin → Configurações.
+
 Antes de 01/01:
 - [ ] Perguntar aos donos se o box abre em 31/12 e 01/01. Se fechar, cadastrar em Admin → Fechamentos (check-in de 31/12 abre em 30/12 às 21:00)
 - [ ] Cadastrar os coaches reais em Admin → Coaches
@@ -88,6 +90,7 @@ Descartado: a primeira versão (tela "Presença" e cartão na tela Aulas) ficou 
 - Regra de idade do Kids (o código manda todo menor de 18 para KIDS): não tratar no momento
 - Indicador de carregamento e avisos (toast) nas ações: plano pronto, não implementado
 - Dica de "instalar o app" dentro do site
+- Seção "Depoimentos" (`SHOW_TESTIMONIALS` em `app/page.tsx`): adiada em 27/12; só com depoimentos reais autorizados por escrito
 
 ## Entregue (em produção)
 
@@ -110,6 +113,7 @@ Descartado: a primeira versão (tela "Presença" e cartão na tela Aulas) ficou 
 | 27/12 | `checkins-v1` | Histórico de check-ins do aluno e ranking mensal/anual do admin |
 | 27/12 | `abertura-off-v1` | Abertura desligada; para religar, `SPLASH_ENABLED = true` em `config/site.ts` |
 | 27/12 | `galeria-v1` | Galeria de álbuns com moldura Jungle, migração 0008 |
+| 27/12 | `vagas-v1` | Vagas por aula definidas pelo admin em Configurações |
 
 ## Decisões e descartes
 

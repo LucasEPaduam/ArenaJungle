@@ -67,6 +67,7 @@ export async function reserveClass(i: ReserveInput): Promise<BookingOutcome> {
 
   const sameClass = await r.listReservations({ from: cls.date, to: cls.date });
   const seats = seatsTaken(sameClass, cls.date, cls.time);
+  const { classCapacity: capacity } = await r.getSettings();
 
   let planId = "";
   let violations;
@@ -78,9 +79,9 @@ export async function reserveClass(i: ReserveInput): Promise<BookingOutcome> {
     const d = computeStudent(s, plans.find((p) => p.id === s.planId), settings, today);
     const week = weekRange(cls.date);
     const own = await r.listReservations({ from: week.start, to: week.end, studentIds: [studentId] });
-    violations = evaluateBooking({ now, cls, planId, member: { situation: d.situation, daysLeft: d.daysLeft }, own, seats, actor: i.actor });
+    violations = evaluateBooking({ now, cls, planId, member: { situation: d.situation, daysLeft: d.daysLeft }, own, seats, capacity, actor: i.actor });
   } else {
-    violations = evaluateBooking({ now, cls, planId: "", member: { situation: "ATIVO", daysLeft: 0 }, own: [], seats, actor: "admin" })
+    violations = evaluateBooking({ now, cls, planId: "", member: { situation: "ATIVO", daysLeft: 0 }, own: [], seats, capacity, actor: "admin" })
       .filter((v) => !v.soft);
   }
 
@@ -96,7 +97,7 @@ export async function reserveClass(i: ReserveInput): Promise<BookingOutcome> {
   const rule = PLAN_BOOKING[planId];
   const result = await r.createReservation({
     studentId, guestName: studentId ? null : guest, classDate: cls.date, classTime: cls.time, modality: cls.modality, origin: i.actor,
-    capacity: BOOKING.capacity,
+    capacity,
     dailyLimit: ignore ? null : BOOKING.dailyLimit,
     weeklyLimit: ignore || !rule ? null : rule.weekly,
     weeklyExempt: WEEKLY_EXEMPT,

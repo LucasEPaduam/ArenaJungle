@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { flash } from "@/components/ui";
+import { CLASS_CAPACITY } from "@/config/booking";
+import { parseCapacity } from "@/lib/booking";
 import { monthLabel, parseDateInput } from "@/lib/dates";
 import { repo } from "@/lib/repo";
 import { removeIfOrphan, syncOwnPayer, syncPayerStudent } from "@/lib/payers";
@@ -276,8 +278,12 @@ export async function saveSettingsAction(fd: FormData) {
   const admin = await requireAdmin();
   const { r, settings } = await loadBase();
   const msgKeys: MessageKey[] = ["lembrete", "vencimentoPix", "vencimentoRecepcao", "regularize", "reativacao", "semestral"];
+  const classCapacity = parseCapacity(txt(fd, "classCapacity"));
+  if (classCapacity === null)
+    redirect(flash("/admin/configuracoes", "erro", `Vagas por aula: informe um número inteiro de ${CLASS_CAPACITY.min} a ${CLASS_CAPACITY.max}. Nada foi salvo.`));
   const next: Settings = {
     ...settings,
+    classCapacity,
     enrollmentFee: num(fd, "enrollmentFee", settings.enrollmentFee),
     reminderDays: Math.round(num(fd, "reminderDays", settings.reminderDays)),
     regularizeAfterDays: Math.round(num(fd, "regularizeAfterDays", settings.regularizeAfterDays)),

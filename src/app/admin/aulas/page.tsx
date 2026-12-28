@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { CloseDetailsButton } from "@/components/CloseDetailsButton";
 import { Flash, PageTitle } from "@/components/ui";
-import { BOOKING } from "@/config/booking";
 import { SCHEDULE } from "@/config/site";
 import { awaitingAttendance, canMarkAbsent, classesOn, isAttended, occupiesSeat, seatsTaken, STATUS_LABEL, weekdayIndex } from "@/lib/booking";
 import { bookingAvailable, bookingClock } from "@/lib/bookingService";
@@ -21,6 +20,7 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
   const simulated = simulatedLabel();
   const date = sp.data && isValidISO(sp.data) ? sp.data : now.date;
   const dayName = SCHEDULE.days[weekdayIndex(date)] ?? "Dom";
+  const { classCapacity: capacity } = await repo().getSettings();
   const nav = (
     <div className="flex flex-wrap items-center gap-2">
       <Link href={`/admin/aulas?data=${addDays(date, -1)}`} className="btn btn-ghost btn-sm">← Dia anterior</Link>
@@ -32,7 +32,7 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
       </form>
     </div>
   );
-  const title = <PageTitle title="Aulas" sub={`${dayName}, ${formatBR(date)}${date === now.date ? " (hoje)" : ""} · vagas por aula: ${BOOKING.capacity}${simulated ? ` · ${simulated}` : ""}`} actions={nav} />;
+  const title = <PageTitle title="Aulas" sub={`${dayName}, ${formatBR(date)}${date === now.date ? " (hoje)" : ""} · vagas por aula: ${capacity}${simulated ? ` · ${simulated}` : ""}`} actions={nav} />;
 
   if (!(await bookingAvailable()))
     return (
@@ -79,7 +79,7 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
             const active = list.filter(occupiesSeat);
             const seats = seatsTaken(reservations, cls.date, cls.time);
             const started = canMarkAbsent(now, cls.date, cls.time);
-            const full = seats >= BOOKING.capacity;
+            const full = seats >= capacity;
             const missing = awaitingAttendance(list).length;
             const closed = closureFor(closures, cls.date, cls.time);
             const warn = !closed && sp.aviso && sp.abrir === cls.time;
@@ -95,7 +95,7 @@ export default async function AdminAulas({ searchParams }: { searchParams: Promi
                       {started && missing > 0 && <span className="badge b-soon">{missing === 1 ? "falta confirmar 1" : `faltam confirmar ${missing}`}</span>}
                       {closed
                         ? <span className="badge b-inactive">Fechada</span>
-                        : <span className={`badge ${full ? "b-overdue" : "b-ok"}`}>{seats} de {BOOKING.capacity}{full ? " · cheia" : ""}</span>}
+                        : <span className={`badge ${full ? "b-overdue" : "b-ok"}`}>{seats} de {capacity}{full ? " · cheia" : ""}</span>}
                     </span>
                   </summary>
                   <div className="border-t border-line p-4">

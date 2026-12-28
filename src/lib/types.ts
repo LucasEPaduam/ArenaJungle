@@ -53,6 +53,8 @@ export interface Settings {
   familyPayment: boolean;
   /** com quantos dias de antecedência o aluno vê o aviso de fechamento (0 = sem aviso antecipado) */
   closureNoticeDays: number;
+  /** vagas por aula (vale também para o admin); quem já fez check-in continua na aula se o número baixar */
+  classCapacity: number;
   messages: Record<MessageKey, string>;
 }
 

@@ -1,5 +1,6 @@
 import { savePlansAction, saveSettingsAction } from "../actions";
 import { Flash, PageTitle } from "@/components/ui";
+import { CLASS_CAPACITY } from "@/config/booking";
 import { MESSAGE_LABEL, MESSAGE_KEY, type MessageType } from "@/lib/rules";
 import { loadBase } from "@/lib/services";
 import { requireAdmin } from "@/lib/session";
@@ -58,6 +59,11 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             {N('Mensagem "Regularize" após vencer (dias)', "regularizeAfterDays", s.regularizeAfterDays)}
             {N("Inativar após atraso maior que (dias)", "inactivateAfterDays", s.inactivateAfterDays)}
             {N("Pagamento antecipado aceito (dias)", "advanceToleranceDays", s.advanceToleranceDays)}
+            <div>
+              <label className="label" htmlFor="classCapacity">Vagas por aula</label>
+              <input id="classCapacity" name="classCapacity" type="number" required min={CLASS_CAPACITY.min} max={CLASS_CAPACITY.max} step="1" defaultValue={s.classCapacity} className="input" />
+              <p className="hint">Vale para todas as aulas. Quem já fez check-in continua na aula.</p>
+            </div>
           </div>
           <label className="mt-4 flex items-start gap-3 text-sm">
             <input type="checkbox" name="familyPayment" defaultChecked={s.familyPayment} className="mt-1" />

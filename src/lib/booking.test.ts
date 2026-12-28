@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { BOOKING } from "../config/booking";
+import { DEFAULT_SETTINGS } from "./defaults";
 import {
   atomicCheck, canCancel, canMarkAbsent, classesOn, evaluateBooking, findClass, firstBlock, inBookingWindow, isDayOpen, nowManaus, seatsTaken,
   weekRange, weekUsage, weekdayIndex, type Clock, type Reservation, type ReservationStatus,
+  parseCapacity,
   countingMonth, countingStarted, countingYear, monthlyTotals, ranking, rankingFilter, studentTrainings, trainingStart,
 } from "./booking";
 import { simulatedNow } from "./clock";
@@ -20,13 +22,13 @@ const res = (date: string, time: string, status: ReservationStatus = "reservado"
   modality: findClass(date, time)?.modality ?? "Cross Training", status, origin: "aluno", createdAt: "", updatedAt: "",
 });
 
-const check = (over: { date?: string; time?: string; plan?: string; now?: Clock; own?: Reservation[]; seats?: number; member?: typeof ok | { situation: "INATIVO"; daysLeft: number }; actor?: "aluno" | "admin" }) => {
+const check = (over: { date?: string; time?: string; plan?: string; now?: Clock; own?: Reservation[]; seats?: number; capacity?: number; member?: typeof ok | { situation: "INATIVO"; daysLeft: number }; actor?: "aluno" | "admin" }) => {
   const date = over.date ?? MON;
   const time = over.time ?? "06:15";
   const cls = findClass(date, time)!;
   return evaluateBooking({
     now: over.now ?? clock(MON, "05:00"), cls, planId: over.plan ?? "MENSAL 3X", member: over.member ?? ok,
-    own: over.own ?? [], seats: over.seats ?? 0, actor: over.actor ?? "aluno",
+    own: over.own ?? [], seats: over.seats ?? 0, capacity: over.capacity ?? DEFAULT_SETTINGS.classCapacity, actor: over.actor ?? "aluno",
   });
 };
 const codes = (v: ReturnType<typeof check>) => v.map((x) => x.code);
@@ -227,7 +229,7 @@ describe("falta", () => {
 
 describe("turma cheia e duplicidade", () => {
   it("12 vagas: a 13ª é recusada, inclusive para o admin e no aulão, sem como ignorar", () => {
-    expect(BOOKING.capacity).toBe(12);
+    expect(DEFAULT_SETTINGS.classCapacity).toBe(12);
     expect(codes(check({ seats: 11 }))).toEqual([]);
     expect(codes(check({ ...aulao, seats: 12 }))).toEqual(["cheia"]);
     for (const actor of ["aluno", "admin"] as const) {
@@ -235,6 +237,17 @@ describe("turma cheia e duplicidade", () => {
       expect(codes(v)).toContain("cheia");
       expect(v.find((x) => x.code === "cheia")!.soft).toBe(false);
     }
+  });
+  it("limite 10: a 11ª é recusada; aula já acima do limite continua recusando", () => {
+    expect(codes(check({ seats: 9, capacity: 10 }))).toEqual([]);
+    for (const seats of [10, 11]) {
+      expect(codes(check({ seats, capacity: 10, actor: "admin" }))).toContain("cheia");
+      expect(codes(check({ seats, capacity: 10 }))).toContain("cheia");
+    }
+  });
+  it("vagas configuradas: inteiro de 1 a 30", () => {
+    expect(["1", "10", "30"].map(parseCapacity)).toEqual([1, 10, 30]);
+    for (const bad of ["0", "31", "", "10.5", "10,5", "-1", "1e1", "dez"]) expect(parseCapacity(bad)).toBeNull();
   });
   it("conta vagas por aula; faltou e abonada ocupam, cancelado e removido não", () => {
     const list = [res(MON, "06:15"), res(MON, "06:15", "faltou", null), res(MON, "06:15", "falta_abonada"), res(MON, "06:15", "cancelado"), res(MON, "06:15", "removido"), res(MON, "07:15")];

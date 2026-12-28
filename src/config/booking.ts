@@ -7,8 +7,6 @@ import type { SlotCode } from "./site"; // só tipo: sem ciclo em tempo de execu
 type ModalityCode = Exclude<SlotCode, 0>;
 
 export const BOOKING = {
-  /** vagas por aula (vale também para o admin) */
-  capacity: 12,
   /** o aluno faz check-in de hoje até hoje + N dias (1 = hoje e amanhã) */
   windowDays: 1,
   /** hora (Manaus) a partir da qual o check-in de amanhã aparece e abre */
@@ -22,6 +20,9 @@ export const BOOKING = {
   /** dias de atraso do plano que ainda permitem check-in (5 = bloqueia a partir do 6º); inativo é sempre bloqueado */
   overdueGraceDays: 5,
 } as const;
+
+/** Faixa aceita em Admin › Configurações para as vagas por aula. O valor em si fica nas configurações (classCapacity). */
+export const CLASS_CAPACITY = { min: 1, max: 30 } as const;
 
 /** Textos prontos da tela Fechamentos: preenchem a mensagem, que o admin pode editar. */
 export const CLOSURE_PRESETS: { label: string; text: string }[] = [

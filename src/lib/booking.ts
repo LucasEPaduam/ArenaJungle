@@ -1,9 +1,9 @@
 /**
  * Regras da RESERVA DE AULAS. Funções PURAS: recebem dados + "agora" e devolvem decisões.
- * Sem banco e sem I/O. Os números (vagas, janela, limites) vêm de src/config/booking.ts.
+ * Sem banco e sem I/O. Janela e limites vêm de src/config/booking.ts; as vagas por aula, das configurações do admin.
  * A hora válida é sempre a do servidor, no fuso de Manaus (ver nowManaus).
  */
-import { BOOKING, MODALITY_NAME, PLAN_BOOKING, RANKING_FILTERS, TRAINING_COUNT_START } from "../config/booking";
+import { BOOKING, CLASS_CAPACITY, MODALITY_NAME, PLAN_BOOKING, RANKING_FILTERS, TRAINING_COUNT_START } from "../config/booking";
 import { SCHEDULE, type SlotCode } from "../config/site";
 import { addDays, addMonths, diffDays, monthKey, TZ } from "./dates";
 import type { Situation } from "./rules";
@@ -180,7 +180,15 @@ export interface BookingInput {
   own: Reservation[];
   /** vagas já ocupadas nesta aula */
   seats: number;
+  /** vagas por aula, lidas das configurações no servidor */
+  capacity: number;
   actor: ReservationOrigin;
+}
+
+/** Vagas por aula digitadas pelo admin: inteiro dentro da faixa, ou null. */
+export function parseCapacity(value: string): number | null {
+  const n = /^\d+$/.test(value) ? Number(value) : NaN;
+  return n >= CLASS_CAPACITY.min && n <= CLASS_CAPACITY.max ? n : null;
 }
 
 export const OPENS_LATER = `O check-in de amanhã abre às ${BOOKING.nextDayOpensAt}.`;
@@ -191,7 +199,7 @@ export function evaluateBooking(i: BookingInput): Violation[] {
   const { cls, own } = i;
 
   // regras de capacidade e duplicidade valem para todos
-  if (i.seats >= BOOKING.capacity) v.push({ code: "cheia", message: "Turma cheia.", soft: false });
+  if (i.seats >= i.capacity) v.push({ code: "cheia", message: "Turma cheia.", soft: false });
   if (own.some((r) => r.classDate === cls.date && r.classTime === cls.time && occupiesSeat(r)))
     v.push({ code: "duplicada", message: "Já existe um check-in para esta aula.", soft: false });
 
