@@ -12,7 +12,7 @@ Atualizado em 27/12/2026. Atualizar a cada entrega.
 
 `vagas-v1` (vagas por aula configuráveis, sem migração) publicado em 27/12.
 
-`taxas-v1` (taxas da maquininha e líquido em Entradas, sem migração): testado em modo demo; em publicação. Depois do deploy, os donos cadastram as taxas em Admin → Configurações.
+`taxas-v1` (taxas da maquininha e líquido em Entradas, sem migração) publicado e testado em produção em 27/12. Os donos cadastram as taxas em Admin → Configurações.
 
 Antes de 01/01:
 - [ ] Perguntar aos donos se o box abre em 31/12 e 01/01. Se fechar, cadastrar em Admin → Fechamentos (check-in de 31/12 abre em 30/12 às 21:00)
