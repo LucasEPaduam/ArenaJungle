@@ -1,7 +1,8 @@
 import { savePlansAction, saveSettingsAction } from "../actions";
 import { Flash, PageTitle } from "@/components/ui";
 import { CLASS_CAPACITY } from "@/config/booking";
-import { MESSAGE_LABEL, MESSAGE_KEY, type MessageType } from "@/lib/rules";
+import { MAX_FEE_RATE, MESSAGE_LABEL, MESSAGE_KEY, type MessageType } from "@/lib/rules";
+import { PAYMENT_METHODS } from "@/lib/types";
 import { loadBase } from "@/lib/services";
 import { requireAdmin } from "@/lib/session";
 
@@ -69,6 +70,18 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             <input type="checkbox" name="familyPayment" defaultChecked={s.familyPayment} className="mt-1" />
             <span><strong>Pagamento em família</strong><span className="block text-muted">Pagar um aluno aplica o mesmo pagamento aos demais do mesmo pagador que vencem junto.</span></span>
           </label>
+        </div>
+        <div>
+          <h2 className="h-display text-2xl">Taxas da maquininha</h2>
+          <p className="hint">Em %, de 0 a {MAX_FEE_RATE}, até 2 casas. Servem só para estimar o líquido em Entradas.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {PAYMENT_METHODS.map((m) => (
+              <div key={m}>
+                <label className="label" htmlFor={`fee_${m}`}>{m} (%)</label>
+                <input id={`fee_${m}`} name={`fee_${m}`} inputMode="decimal" required pattern="\d{1,2}([.,]\d{1,2})?" defaultValue={String(s.paymentFees[m]).replace(".", ",")} className="input" />
+              </div>
+            ))}
+          </div>
         </div>
         <div>
           <h2 className="h-display text-2xl">Pix</h2>

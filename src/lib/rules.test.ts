@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addMonths, parseDateInput } from "./dates";
 import { DEFAULT_PLANS, DEFAULT_SETTINGS as ST } from "./defaults";
-import { billingGroups, buildGroupMessage, buildRows, computeDue, computeStudent, decidePayment, planCharge } from "./rules";
-import type { Payment, Student } from "./types";
+import { billingGroups, buildGroupMessage, buildRows, computeDue, computeStudent, decidePayment, netTotals, parseFeeRate, paymentNet, planCharge } from "./rules";
+import { PAYMENT_METHODS, type Payment, type Student } from "./types";
 import { cleanName, isValidCPF, normalizePhone } from "./validators";
 
 const plan = (id: string) => DEFAULT_PLANS.find((p) => p.id === id)!;
@@ -103,5 +103,28 @@ describe("entrada de dados", () => {
     expect(isValidCPF("111.111.111-11")).toBe(false);
     expect(cleanName("MARIA DA SILVA")).toBe("Maria da Silva");
     expect(cleanName("João Pedro")).toBe("João Pedro");
+  });
+});
+
+describe("taxas da maquininha", () => {
+  it("padrão 0 em todas as formas: líquido igual ao total", () => {
+    expect(Object.keys(ST.paymentFees).sort()).toEqual([...PAYMENT_METHODS].sort());
+    expect(Object.values(ST.paymentFees).every((r) => r === 0)).toBe(true);
+    expect(netTotals([{ method: "CRÉDITO", total: 199.9 }], ST.paymentFees)).toEqual({ gross: 199.9, fee: 0, net: 199.9 });
+  });
+  it("aceita de 0 a 20 com até 2 casas, com vírgula ou ponto", () => {
+    expect(["0", "2,5", "3.99", "20", "20,00"].map(parseFeeRate)).toEqual([0, 2.5, 3.99, 20, 20]);
+    for (const bad of ["", "-1", "20,01", "21", "1,999", "1,", ",5", "1.234,5", "abc", "100"]) expect(parseFeeRate(bad)).toBeNull();
+  });
+  it("arredonda em centavos por pagamento, sobre o total, e líquido = total - taxa", () => {
+    expect(paymentNet(199.9, 2.5)).toEqual({ fee: 5, net: 194.9 }); // 4,9975
+    expect(paymentNet(100.5, 1)).toEqual({ fee: 1.01, net: 99.49 }); // meio centavo sobe
+    expect(paymentNet(229.9, 3.99)).toEqual({ fee: 9.17, net: 220.73 });
+  });
+  it("os totais somam os valores já arredondados", () => {
+    const rates = { ...ST.paymentFees, "DÉBITO": 1 };
+    const three = [0, 1, 2].map(() => ({ method: "DÉBITO" as const, total: 10.4 })); // taxa 0,104 cada
+    expect(netTotals(three, rates)).toEqual({ gross: 31.2, fee: 0.3, net: 30.9 });
+    expect(netTotals([...three, { method: "PIX", total: 50 }], rates)).toEqual({ gross: 81.2, fee: 0.3, net: 80.9 });
   });
 });

@@ -55,6 +55,8 @@ export interface Settings {
   closureNoticeDays: number;
   /** vagas por aula (vale também para o admin); quem já fez check-in continua na aula se o número baixar */
   classCapacity: number;
+  /** taxa da maquininha em % por forma de pagamento (só para estimar o líquido em Entradas; não é gravada no pagamento) */
+  paymentFees: Record<PaymentMethod, number>;
   messages: Record<MessageKey, string>;
 }
 

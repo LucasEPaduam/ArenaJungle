@@ -10,27 +10,28 @@ Atualizado em 27/12/2026. Atualizar a cada entrega.
 
 `galeria-v1` (galeria de álbuns, migração 0008) publicado em 27/12; em produção a home mostra os álbuns com as fotos enviadas.
 
-`vagas-v1` (vagas por aula configuráveis, sem migração): testado em modo demo; em publicação. Depois do deploy, os donos ajustam para 10 em Admin → Configurações.
+`vagas-v1` (vagas por aula configuráveis, sem migração) publicado em 27/12.
+
+`taxas-v1` (taxas da maquininha e líquido em Entradas, sem migração): testado em modo demo; em publicação. Depois do deploy, os donos cadastram as taxas em Admin → Configurações.
 
 Antes de 01/01:
 - [ ] Perguntar aos donos se o box abre em 31/12 e 01/01. Se fechar, cadastrar em Admin → Fechamentos (check-in de 31/12 abre em 30/12 às 21:00)
 - [ ] Cadastrar os coaches reais em Admin → Coaches
+- [ ] Confirmar que as vagas por aula foram ajustadas para 10
 
-Próxima função: a definir (simulador de taxas de cartão está na lista).
+Próxima função: a definir.
 
 ## Prioridade (antes de novas funções)
 
 - [ ] **Segunda cópia do backup.** Feito: CSVs das tabelas com conteúdo, na pasta `Arena Jungle Docs` (ao lado do projeto, fora do Git). Estrutura do banco: `supabase/migrations`. Contas de login não estão nos CSVs
 
-- [ ] **Paginar a lista de pagamentos** (`listPayments`): vem do mais antigo ao mais novo e o Supabase devolve até 1.000 linhas; acima disso os mais recentes podem sumir do Relatório e de outras telas, sem erro. Usar `lib/repo/paginate.ts`, em branch separada
+- [x] **Paginar a lista de pagamentos** (`listPayments`) — junto com `taxas-v1`
 
 Teste em localhost: o `.env.local` aponta para produção, então usar modo demo (3 variáveis do Supabase comentadas).
 
 ## Novas funções (discutir antes de implementar)
 
-- [ ] **Simulador de taxas de cartão**: só para os donos terem noção do desconto, sem mudar o registro de pagamentos. Detalhar na etapa
-
-Ordem entre elas: a definir.
+Nenhuma na fila.
 
 ## Presença confirmada e ranking (decidido em 26/12, revisto em 27/12)
 
@@ -114,6 +115,7 @@ Descartado: a primeira versão (tela "Presença" e cartão na tela Aulas) ficou 
 | 27/12 | `abertura-off-v1` | Abertura desligada; para religar, `SPLASH_ENABLED = true` em `config/site.ts` |
 | 27/12 | `galeria-v1` | Galeria de álbuns com moldura Jungle, migração 0008 |
 | 27/12 | `vagas-v1` | Vagas por aula definidas pelo admin em Configurações |
+| 27/12 | `taxas-v1` | Taxas da maquininha e líquido estimado em Entradas |
 
 ## Decisões e descartes
 

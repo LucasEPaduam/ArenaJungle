@@ -9,7 +9,7 @@ import { monthLabel, parseDateInput } from "@/lib/dates";
 import { repo } from "@/lib/repo";
 import { removeIfOrphan, syncOwnPayer, syncPayerStudent } from "@/lib/payers";
 import type { Repo } from "@/lib/repo/types";
-import { billingPhone, firstName, ownPayers, toPayerMap } from "@/lib/rules";
+import { billingPhone, firstName, MAX_FEE_RATE, ownPayers, parseFeeRate, toPayerMap } from "@/lib/rules";
 import { loadBase, recordPayment, syncLastPayment } from "@/lib/services";
 import { requireAdmin } from "@/lib/session";
 import { CHANNELS, PAYMENT_METHODS, type Channel, type MessageKey, type PaymentMethod, type Plan, type Settings, type Student } from "@/lib/types";
@@ -281,9 +281,17 @@ export async function saveSettingsAction(fd: FormData) {
   const classCapacity = parseCapacity(txt(fd, "classCapacity"));
   if (classCapacity === null)
     redirect(flash("/admin/configuracoes", "erro", `Vagas por aula: informe um número inteiro de ${CLASS_CAPACITY.min} a ${CLASS_CAPACITY.max}. Nada foi salvo.`));
+  const paymentFees = { ...settings.paymentFees };
+  for (const m of PAYMENT_METHODS) {
+    const rate = parseFeeRate(txt(fd, `fee_${m}`));
+    if (rate === null)
+      redirect(flash("/admin/configuracoes", "erro", `Taxa de ${m}: informe um número de 0 a ${MAX_FEE_RATE}, com até 2 casas. Nada foi salvo.`));
+    paymentFees[m] = rate;
+  }
   const next: Settings = {
     ...settings,
     classCapacity,
+    paymentFees,
     enrollmentFee: num(fd, "enrollmentFee", settings.enrollmentFee),
     reminderDays: Math.round(num(fd, "reminderDays", settings.reminderDays)),
     regularizeAfterDays: Math.round(num(fd, "regularizeAfterDays", settings.regularizeAfterDays)),

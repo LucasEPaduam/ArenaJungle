@@ -331,6 +331,35 @@ export function decidePayment(
 
 export const latestPaymentDate = (payments: Payment[]) => payments.reduce<string | null>((m, p) => (!m || p.date > m ? p.date : m), null);
 
+/* ---------- taxas da maquininha ---------- */
+
+export const MAX_FEE_RATE = 20;
+
+/** Taxa em % digitada pelo admin: de 0 a 20, até 2 casas, com vírgula ou ponto; senão, null. */
+export function parseFeeRate(value: string): number | null {
+  const n = /^\d{1,2}([.,]\d{1,2})?$/.test(value) ? Number(value.replace(",", ".")) : NaN;
+  return n <= MAX_FEE_RATE ? n : null;
+}
+
+/** Taxa e líquido de um pagamento: a taxa incide sobre o total e é arredondada em centavos (contas em inteiros). */
+export function paymentNet(total: number, rate: number): { fee: number; net: number } {
+  const cents = Math.round(total * 100);
+  const fee = Math.round((cents * Math.round(rate * 100)) / 10_000);
+  return { fee: fee / 100, net: (cents - fee) / 100 };
+}
+
+/** Recebido, taxas e líquido de vários pagamentos: soma os valores já arredondados de cada um. */
+export function netTotals(payments: Pick<Payment, "method" | "total">[], rates: Settings["paymentFees"]) {
+  let gross = 0, fee = 0, net = 0;
+  for (const p of payments) {
+    const one = paymentNet(p.total, rates[p.method] ?? 0);
+    gross += Math.round(p.total * 100);
+    fee += Math.round(one.fee * 100);
+    net += Math.round(one.net * 100);
+  }
+  return { gross: gross / 100, fee: fee / 100, net: net / 100 };
+}
+
 /* ---------- painel e relatórios ---------- */
 
 export interface Row {

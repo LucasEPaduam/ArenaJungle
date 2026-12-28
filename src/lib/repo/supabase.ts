@@ -62,7 +62,11 @@ export const supabaseRepo: Repo = {
   async getSettings() {
     const data = check(await db().from("settings").select("data").eq("id", 1).maybeSingle());
     const saved = (data?.data ?? {}) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, messages: { ...DEFAULT_SETTINGS.messages, ...(saved.messages ?? {}) } };
+    return {
+      ...DEFAULT_SETTINGS, ...saved,
+      messages: { ...DEFAULT_SETTINGS.messages, ...(saved.messages ?? {}) },
+      paymentFees: { ...DEFAULT_SETTINGS.paymentFees, ...(saved.paymentFees ?? {}) },
+    };
   },
   async saveSettings(s) { check(await db().from("settings").upsert({ id: 1, data: s })); },
 
@@ -123,9 +127,12 @@ export const supabaseRepo: Repo = {
   async savePrivate(p) { check(await db().from("student_private").upsert(toRow(p))); },
 
   async listPayments(studentId) {
-    let q = db().from("payments").select("*").order("date");
-    if (studentId) q = q.eq("student_id", studentId);
-    return rows<Payment>(check(await q)).map((p) => ({ ...p, planValue: Number(p.planValue), enrollmentFee: Number(p.enrollmentFee), total: Number(p.total) }));
+    // em páginas, como as reservas: o "id" no fim deixa a ordem estável entre elas
+    return fetchAll(async (first, last) => {
+      let q = db().from("payments").select("*").order("date").order("id");
+      if (studentId) q = q.eq("student_id", studentId);
+      return rows<Payment>(check(await q.range(first, last))).map((p) => ({ ...p, planValue: Number(p.planValue), enrollmentFee: Number(p.enrollmentFee), total: Number(p.total) }));
+    });
   },
   async insertPayment(p) {
     const r = fromRow<Payment>(check(await db().from("payments").insert(toRow(p)).select().single())!);

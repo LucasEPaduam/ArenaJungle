@@ -72,7 +72,7 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - Início da contagem em `config/booking.ts`: Supabase 01/01/2027; demo 01/01/2026
 - Aluno: `/aluno/checkins` (a própria família). Admin: `/admin/checkins` (ranking por mês e ano; categoria pelo plano atual; empate divide a posição). Coach não acessa
 - Regras puras em `lib/booking.ts`
-- `listReservations` é paginado (`lib/repo/paginate.ts`); as outras listas ainda não
+- `listReservations` e `listPayments` são paginados (`lib/repo/paginate.ts`); as outras listas ainda não
 
 ## Galeria de álbuns
 - Só admin cria, edita (nome até 30 caracteres e data do evento), envia fotos, publica, oculta e exclui: `/admin/galeria`. Público: seção `#galeria` da home (4 álbuns) e `/galeria`
@@ -80,6 +80,12 @@ Esta versão do Next.js tem mudanças: consultar `node_modules/next/dist/docs/` 
 - Fotos reduzidas no navegador (sem metadados); Supabase Storage, bucket público `galeria`: arquivo de rascunho abre para quem tiver o endereço exato
 - Regras em `lib/gallery.ts` e `lib/galleryService.ts`; limites em `config/gallery.ts`
 - Capa: foto grande sob `public/moldura/moldura.webp` (imagem gerada por IA, sem onça nem cobra)
+
+## Taxas da maquininha (InfinitePay)
+- Admin → Configurações: uma taxa em % por forma de pagamento (0 a 20, até 2 casas, padrão 0; `paymentFees`, sem migração). Não há crédito parcelado
+- Admin → Entradas: blocos "Este mês" e "Este ano" (recebido, taxas, líquido) e colunas Taxa e Líquido
+- É estimativa com as taxas atuais: nada é gravado no pagamento. Clientes e Relatório seguem pelo valor cheio
+- Regras em `lib/rules.ts` (`paymentNet`, `netTotals`, `parseFeeRate`)
 
 ## Menores
 - Todo menor é cadastrado por um responsável. 4 a 10 anos: turma Kids. 11 a 17: treinam com os adultos
