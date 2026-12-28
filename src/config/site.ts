@@ -19,9 +19,8 @@ export const SITE = {
   lgpdEmail: "Arena.junglecross@gmail.com",
   instagram: "https://instagram.com/arenajunglee",
   instagramHandle: "@arenajunglee",
-  mapsUrl: "https://share.google/elDz40Uk3QH1dUtgf",
-  /** ponto exato do mapa incorporado: "latitude,longitude" */
-  mapsCoords: "-3.0510372709940397, -59.98284889547484",
+  /** link "Abrir no Google Maps": a ficha da Arena Jungle */
+  mapsUrl: "https://maps.app.goo.gl/k7sChAvvvUNdxa7f6",
   trialMessage: "Olá! Quero agendar uma aula experimental na Arena Jungle.",
 } as const;
 
@@ -39,9 +38,9 @@ export const WA = (text: string = SITE.trialMessage) => `https://wa.me/${SITE.wh
 
 /**
  * Mapa incorporado na landing. O link de compartilhamento (mapsUrl) não pode ser exibido dentro do site,
- * por isso o mapa é montado a partir das coordenadas (SITE.mapsCoords).
+ * por isso o mapa é montado pela busca do nome e do endereço, que abre a ficha do box.
  */
-export const MAP_EMBED_URL = `https://www.google.com/maps?q=${encodeURIComponent(SITE.mapsCoords)}&z=17&hl=pt-BR&output=embed`;
+export const MAP_EMBED_URL = `https://www.google.com/maps?q=${encodeURIComponent(`${SITE.name}, ${SITE.address}`)}&z=17&hl=pt-BR&output=embed`;
 
 /** MODELO do aviso do plano semestral, exibido no cadastro. Revisar com advogado(a) antes de usar. */
 export const SEMESTRAL_NOTICE =

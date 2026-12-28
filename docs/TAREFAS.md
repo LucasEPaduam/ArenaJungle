@@ -14,6 +14,8 @@ Atualizado em 27/12/2026. Atualizar a cada entrega.
 
 `taxas-v1` (taxas da maquininha e líquido em Entradas, sem migração) publicado e testado em produção em 27/12. Os donos cadastram as taxas em Admin → Configurações.
 
+`maps-v1` (mapa e link abrindo a ficha da Arena Jungle no Google Maps): testado em modo demo; em publicação.
+
 Antes de 01/01:
 - [ ] Perguntar aos donos se o box abre em 31/12 e 01/01. Se fechar, cadastrar em Admin → Fechamentos (check-in de 31/12 abre em 30/12 às 21:00)
 - [ ] Cadastrar os coaches reais em Admin → Coaches
@@ -88,6 +90,7 @@ Descartado: a primeira versão (tela "Presença" e cartão na tela Aulas) ficou 
 
 ## Adiado pelo dono
 
+- Tema claro: o dono acha claro demais. Teste "areia" descartado em 27/12; fica como está
 - Regra de idade do Kids (o código manda todo menor de 18 para KIDS): não tratar no momento
 - Indicador de carregamento e avisos (toast) nas ações: plano pronto, não implementado
 - Dica de "instalar o app" dentro do site
@@ -116,6 +119,7 @@ Descartado: a primeira versão (tela "Presença" e cartão na tela Aulas) ficou 
 | 27/12 | `galeria-v1` | Galeria de álbuns com moldura Jungle, migração 0008 |
 | 27/12 | `vagas-v1` | Vagas por aula definidas pelo admin em Configurações |
 | 27/12 | `taxas-v1` | Taxas da maquininha e líquido estimado em Entradas |
+| 27/12 | `maps-v1` | Mapa e link do site abrindo a ficha da Arena Jungle |
 
 ## Decisões e descartes
 
